@@ -74,13 +74,15 @@ replaced. `Building/REFERENCES.md` has the full reference inspection.
 | `lib/building/roof.ts` | Soffit, fascia and gutters, roof planes, caps, stacks, instanced seams |
 | `lib/building/geom.ts` | Façade frames, wall-with-openings builder, per-section mesh merging |
 | `lib/building/textures.ts` / `materials.ts` | Procedural textures (plain-colour fallback) and the material factory |
-| `lib/viewer/config.ts` | Lens, framing, control limits, render quality, lighting and ground |
+| `lib/viewer/config.ts` | Lens, framing, control limits, render quality, lighting and ground (`VIEWER` for the building, `APARTMENT_VIEWER` for the floor plan) |
+| `lib/viewer/models.ts` | The two models (building, apartment): config, palette, views, builder, footprint, camera keep-out |
 | `lib/viewer/views.ts` | Opening directions and the solved reference cameras |
-| `lib/viewer/framing.ts` | Fits the building into the viewport for any direction and aspect |
+| `lib/viewer/framing.ts` | Fits the model into the viewport for any direction and aspect |
 | `lib/viewer/controls.ts` | Orbit controls, limits, keyboard, double-tap reset |
 | `lib/viewer/environment.ts` | Sun with fitted shadows, sky fill, reflection-only sky, fading ground shadow |
-| `lib/viewer/createViewer.ts` | Renderer, render-on-demand loop, resize, visibility, disposal |
-| `app/components/BuildingViewer.tsx` | Mounts the viewer; loading and error states, gesture hint |
+| `lib/viewer/createViewer.ts` | Renderer, render-on-demand loop, resize, visibility, room labels, preset views, disposal |
+| `lib/apartment/` | The apartment floor plan: `spec.ts` (measurements), `palette.ts`, `apartment.ts` (generator) |
+| `app/components/BuildingViewer.tsx` | Mounts the viewer; loading and error states, gesture hint. `?model=apartment` shows the floor plan |
 | `public/validation/` | Downscaled reference renders for `?overlay=` |
 
 Scene graph: `Building` › `Facades` (Front, Right, Left, Rear) · `StairCore` (Entrance,
@@ -115,6 +117,38 @@ only checked through the code path and a narrow desktop window), Safari and Fire
   surroundings.
 - Interiors are simple boxes, there only to keep the windows from looking flat.
 
+## Apartment floor plan: interactive 3D model
+
+The residence page shows one apartment as an open-topped 3D floor plan, without furniture,
+generated in code like the building (`lib/apartment/`). It uses the same renderer, lens, tone
+mapping, materials, lighting style, controls and framing, with the limits in
+`APARTMENT_VIEWER` (`lib/viewer/config.ts`).
+
+**Source.** `Apartment floor plan/Plan 3.png`. Plans 1 and 2 show the same layout and supplied
+the door swings, the balcony door and the window types. Plans 4 and 5 are different flats
+and are not used. Wall faces were measured on Plan 3 at 129.5 px/m, a scale fitted to its
+nine labelled room sizes; all nine match to within 2 cm.
+
+| | |
+| --- | --- |
+| Rooms | Master bedroom (L-shaped) 2.70 × 4.69, bedroom 2.65 × 3.54, open-plan kitchen, dining and living room 5.37 wide, hall 1.81 × 4.89, en-suite 1.80 × 1.66, bathroom 2.74 × 1.78, utility cupboard, recessed balcony 0.94 × 4.77 m |
+| Shell | 11.2 × 8.8 m outside, walls cut at 2.6 m with a dark top (the poche of a floor plan) |
+| Openings | 7 doors standing open (swings from Plan 2), 3 rear windows, a balcony window and a glazed sliding door, chimney breast with firebox, slate hearth and surround |
+| Finishes | Oak boards, porcelain tiles in the bathrooms, the building's pavers and glass railing on the balcony |
+
+**Inferred, not drawn:** exterior wall thickness (0.25 m, thickened outwards so room sizes stay
+as measured), heights (slab, 2.6 m cut, doors 2.1 m, sills), finishes, the fireplace surround
+and mantel. They are listed in `EVIDENCE` in `lib/apartment/spec.ts`.
+
+**Controls.** As the building, except that the camera stays at least 12° above the horizon
+(lower, the walls hide the plan), keeps 0.35 m clear of the walls and may pass over them, since
+there is no roof. Presets: `start`, `plan` (from straight above), `balcony`, `bedrooms`.
+Labels passed to the viewer are HTML elements pinned to model points and hidden while a wall is in
+front of them.
+
+**Measured** (Apple M4 MacBook, Chrome, DPR 2, 1890 × 1404 drawing buffer): 28 draw calls,
+≈ 5.8k triangles, generated in ≈ 62 ms, a steady 16.7 ms frame while the camera moves.
+
 ## Website (`website/`)
 
 A static, framework-free homepage for **RB Residences** that uses the viewer above. Open
@@ -128,11 +162,26 @@ npm run build:viewer         # rebuilds dist/viewer.js and copies it to website/
 
 | Path | Purpose |
 | --- | --- |
-| `website/js/data.js` | Everything that changes: brand, contact details, form endpoint, residences and their outlines, 3D camera settings |
-| `website/js/main.js` | Splash, hero video, header, building reveal, residence picker, cards, enquiry form |
-| `website/js/viewer.js` | Bundled viewer (IIFE, global `BuildingViewer`, Three.js included), loaded after the first scroll |
-| `website/css/styles.css` | Design tokens at the top, then the sections in page order |
-| `lib/viewer/embed.ts` | `mountViewer(container, options)` → `{ canvas, setInteractive, reset, orbitBy, dispose }` |
+| `website/js/data.js` | Everything that changes: brand, contact details, form endpoint, residences and their outlines, 3D camera settings, the floor plan's rooms |
+| `website/js/common.js` | Shared by both pages (`window.RB`): helpers, data binding, header, residence cards, enquiry form |
+| `website/js/main.js` | Homepage: splash, hero video, building reveal, residence picker |
+| `website/residence.html`, `website/js/residence.js` | Residence page (`residence.html?id=1.01`): details and call to action, 3D floor plan, rooms, position in the building, more residences, enquiry form |
+| `website/js/viewer.js` | Bundled viewer (IIFE, global `BuildingViewer`, Three.js included, both models); one file, so it is cached across pages |
+| `website/css/styles.css` | Design tokens at the top, then the sections in page order; residence page last |
+| `lib/viewer/embed.ts` | `mountViewer(container, options)` → `{ canvas, setInteractive, reset, setView, orbitBy, zoomBy, setLabels, dispose }` |
+
+**Residence page.** Every balcony on the homepage picker and every card links to
+`residence.html?id=<id>`. The page shows that residence's data from `data.js` beside the same
+3D floor plan (one indicative layout for all residences; the page says so). An id that is missing
+or unknown shows "Choose a residence" with the available homes. A plain mouse wheel over the plan
+scrolls the page and shows "Hold ⌘ / Ctrl and scroll to zoom"; pinch, Ctrl/⌘ + wheel, the
++ / − buttons and the keyboard zoom.
+
+**Hosting.** The page needs the `?id=` query string. `npm run dev` therefore serves the site with
+`cleanUrls` off: serve-handler's clean-URL redirect (`/residence.html?id=1.01` → `/residence`)
+drops the query. Whatever host is used must not redirect away the query string either. The dev
+server also sends `Cache-Control: no-cache`, so a rebuilt `viewer.js` or an edited stylesheet
+shows on a normal reload.
 
 The residence outlines and `viewer.view / fitMargin / viewShift` are measured against
 `assets/img/building-*.webp` (from `Building/Construction phases/09 - Finished villa 16x9 (crop).png`).

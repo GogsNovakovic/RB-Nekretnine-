@@ -34,21 +34,26 @@ function finish(c: HTMLCanvasElement, size: number, color: boolean, aniso: numbe
 
 /** Tileable value noise in [0,1] with `cells` lattice cells across (and `cellsY` down) the tile. */
 function valueNoise(size: number, cells: number, rand: () => number, cellsY = cells): Float32Array {
+  return valueNoiseRect(size, size, cells, cellsY, rand);
+}
+
+/** As valueNoise, for a w × h tile. */
+function valueNoiseRect(w: number, h: number, cells: number, cellsY: number, rand: () => number): Float32Array {
   const grid = Array.from({ length: cells * cellsY }, () => rand());
-  const out = new Float32Array(size * size);
+  const out = new Float32Array(w * h);
   const s = (t: number) => t * t * (3 - 2 * t);
-  for (let y = 0; y < size; y++) {
-    const gy = (y / size) * cellsY;
+  for (let y = 0; y < h; y++) {
+    const gy = (y / h) * cellsY;
     const y0 = Math.floor(gy);
     const fy = s(gy - y0);
-    for (let x = 0; x < size; x++) {
-      const gx = (x / size) * cells;
+    for (let x = 0; x < w; x++) {
+      const gx = (x / w) * cells;
       const x0 = Math.floor(gx);
       const fx = s(gx - x0);
       const g = (i: number, j: number) => grid[((j % cellsY) * cells + (i % cells)) | 0];
       const a = g(x0, y0) + (g(x0 + 1, y0) - g(x0, y0)) * fx;
       const b = g(x0, y0 + 1) + (g(x0 + 1, y0 + 1) - g(x0, y0 + 1)) * fx;
-      out[y * size + x] = a + (b - a) * fy;
+      out[y * w + x] = a + (b - a) * fy;
     }
   }
   return out;
@@ -219,6 +224,100 @@ export function pavingTexture(aniso: number): TexturePair {
   }
   ctx.putImageData(img, 0, 0);
   return { map: finish(c, 1.6, true, aniso), bump: finish(cb, 1.6, false, aniso), size: 1.6 };
+}
+
+/**
+ * Light oak floorboards for the apartment: 0.18 m boards running along u, random
+ * lengths with staggered butt joints, per-board tone, long grain streaks and fine
+ * dark seams. One tile = 2.88 m along the boards × 1.44 m across (8 boards).
+ */
+export function oakTexture(aniso: number): TexturePair {
+  const Wp = 1024;
+  const Hp = 512;
+  const boards = 8;
+  const bh = Hp / boards;
+  const rand = mulberry32(31);
+  const fine = valueNoiseRect(Wp, Hp, 12, 160, rand);
+  const coarse = valueNoiseRect(Wp, Hp, 5, 32, rand);
+  const [c, ctx] = makeCanvas(Wp, Hp);
+  const [cb, ctxb] = makeCanvas(Wp, Hp);
+  const img = ctx.createImageData(Wp, Hp);
+  const bimg = ctxb.createImageData(Wp, Hp);
+  // Boards 0.9–2.2 m long; joints wrap so the tile repeats seamlessly.
+  // Joints are cyclic: pixels before the first joint belong to the board that starts at the last one.
+  const rows = Array.from({ length: boards }, () => {
+    const start = rand() * Wp;
+    const raw = [start];
+    for (let x = start + Wp * (0.31 + rand() * 0.45); x < start + Wp * 0.69; x += Wp * (0.31 + rand() * 0.45)) raw.push(x);
+    const joints = raw.map((x) => Math.floor(x) % Wp).sort((a, b) => a - b);
+    return { joints, tones: joints.map(() => (rand() - 0.5) * 14), warm: joints.map(() => (rand() - 0.5) * 6), phase: Math.floor(rand() * Wp) };
+  });
+  for (let y = 0; y < Hp; y++) {
+    const row = rows[Math.floor(y / bh)];
+    const inBoard = (y % bh) / bh;
+    for (let x = 0; x < Wp; x++) {
+      const i = y * Wp + x;
+      // which board along the row (between joints) this pixel belongs to
+      let k = row.joints.length - 1;
+      for (let j = 0; j < row.joints.length; j++) if (x >= row.joints[j]) k = j;
+      const gx = (x + row.phase) % Wp;
+      const g = fine[y * Wp + gx] * 0.65 + coarse[y * Wp + gx] * 0.35;
+      const tone = row.tones[k];
+      const warm = row.warm[k];
+      let r = 190 + tone + (g - 0.5) * 22 + warm;
+      let gg = 166 + tone * 0.92 + (g - 0.5) * 19;
+      let b = 136 + tone * 0.85 + (g - 0.5) * 15 - warm * 0.5;
+      let h = 150 + (g - 0.5) * 30;
+      const seam = inBoard < 0.03 || row.joints.some((j) => Math.abs(x - j) < 1);
+      if (seam) {
+        r *= 0.7;
+        gg *= 0.68;
+        b *= 0.66;
+        h = 40;
+      }
+      img.data[i * 4] = r;
+      img.data[i * 4 + 1] = gg;
+      img.data[i * 4 + 2] = b;
+      img.data[i * 4 + 3] = 255;
+      bimg.data[i * 4] = bimg.data[i * 4 + 1] = bimg.data[i * 4 + 2] = h;
+      bimg.data[i * 4 + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  ctxb.putImageData(bimg, 0, 0);
+  return { map: finish(c, 2.88, true, aniso, 1.44), bump: finish(cb, 2.88, false, aniso, 1.44), size: 2.88 };
+}
+
+/** Large-format porcelain floor tiles, 0.6 × 0.6 m, warm light grey with soft clouding and 3 mm grout. Tile 1.2 m. */
+export function tileTexture(aniso: number): TexturePair {
+  const N = 512;
+  const rand = mulberry32(47);
+  const cloud = valueNoise(N, 10, rand);
+  const [c, ctx] = makeCanvas(N, N);
+  const [cb, ctxb] = makeCanvas(N, N);
+  const img = ctx.createImageData(N, N);
+  const bimg = ctxb.createImageData(N, N);
+  const per = N / 2;
+  const tones = Array.from({ length: 4 }, () => (rand() - 0.5) * 8);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const i = y * N + x;
+      const tx = x % per;
+      const ty = y % per;
+      const grout = tx < 1.5 || ty < 1.5 || tx > per - 1.5 || ty > per - 1.5;
+      const t = tones[(Math.floor(y / per) * 2 + Math.floor(x / per)) % 4];
+      const v = grout ? 168 : 222 + t + (cloud[i] - 0.5) * 12 + (rand() - 0.5) * 3;
+      img.data[i * 4] = v;
+      img.data[i * 4 + 1] = v - 2;
+      img.data[i * 4 + 2] = v - 6;
+      img.data[i * 4 + 3] = 255;
+      bimg.data[i * 4] = bimg.data[i * 4 + 1] = bimg.data[i * 4 + 2] = grout ? 30 : 170;
+      bimg.data[i * 4 + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  ctxb.putImageData(bimg, 0, 0);
+  return { map: finish(c, 1.2, true, aniso), bump: finish(cb, 1.2, false, aniso), size: 1.2 };
 }
 
 /** Return a clone of a tiling texture with a different real-world tile size. */

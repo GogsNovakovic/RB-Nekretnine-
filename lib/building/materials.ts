@@ -1,21 +1,28 @@
 import * as THREE from "three";
 import { MaterialSpec, PALETTE, TextureName } from "./palette";
-import { TexturePair, pavingTexture, plinthTexture, rescaled, sidingTexture, stuccoTexture } from "./textures";
+import { TexturePair, oakTexture, pavingTexture, plinthTexture, rescaled, sidingTexture, stuccoTexture, tileTexture } from "./textures";
 
 export type Materials = Record<string, THREE.Material>;
 
 /** Material keys whose meshes neither cast nor receive shadows. */
-export const NO_SHADOW: ReadonlySet<string> = new Set(Object.entries(PALETTE).filter(([, s]) => s.shadows === false).map(([k]) => k));
+export function noShadowKeys(palette: Record<string, MaterialSpec>): ReadonlySet<string> {
+  return new Set(Object.entries(palette).filter(([, s]) => s.shadows === false).map(([k]) => k));
+}
+
+/** Building materials that neither cast nor receive shadows. */
+export const NO_SHADOW: ReadonlySet<string> = noShadowKeys(PALETTE);
 
 const GENERATORS: Record<TextureName, (aniso: number) => TexturePair> = {
   stucco: stuccoTexture,
   siding: sidingTexture,
   plinth: plinthTexture,
   paving: pavingTexture,
+  oak: oakTexture,
+  tiles: tileTexture,
 };
 
-/** Build every material in PALETTE. Shared textures are generated once per name and tile size. */
-export function createMaterials(aniso: number): Materials {
+/** Build every material in `palette` (default: the building's). Shared textures are generated once per name and tile size. */
+export function createMaterials(aniso: number, palette: Record<string, MaterialSpec> = PALETTE): Materials {
   const base = new Map<TextureName, TexturePair | null>();
   const scaled = new Map<string, { map: THREE.Texture; bump?: THREE.Texture }>();
 
@@ -77,7 +84,7 @@ export function createMaterials(aniso: number): Materials {
   };
 
   const out: Materials = {};
-  for (const [key, spec] of Object.entries(PALETTE)) {
+  for (const [key, spec] of Object.entries(palette)) {
     out[key] = make(spec);
     out[key].name = key;
   }

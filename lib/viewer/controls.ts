@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { VIEWER } from "./config";
+import type { ViewerConfig } from "./config";
 
-const C = VIEWER.controls;
+type ControlsConfig = ViewerConfig["controls"];
 const deg = THREE.MathUtils.degToRad;
 
 export interface KeepOut {
@@ -10,6 +10,8 @@ export interface KeepOut {
   walls: THREE.Box3;
   /** Roof surface height at a plan position, or null outside the eaves. */
   roofTop: (x: number, z: number) => number | null;
+  /** The top of `walls` is open (no roof): a camera inside the box may also leave it upwards. */
+  topExit?: boolean;
 }
 
 /**
@@ -17,7 +19,7 @@ export interface KeepOut {
  * above eye level, wheel / pinch zoom, right-drag / two-finger pan, damping.
  * Auto-rotation is off.
  */
-export function createControls(camera: THREE.PerspectiveCamera, dom: HTMLElement): OrbitControls {
+export function createControls(camera: THREE.PerspectiveCamera, dom: HTMLElement, C: ControlsConfig): OrbitControls {
   const controls = new OrbitControls(camera, dom);
   controls.enableDamping = true;
   controls.dampingFactor = C.damping;
@@ -33,8 +35,8 @@ export function createControls(camera: THREE.PerspectiveCamera, dom: HTMLElement
 }
 
 /**
- * Limits that depend on the building and the current distance. Call before every
- * `controls.update()`, then `keepOutside()` after it.
+ * Limits that depend on the model and the current distance. Call `beforeUpdate()`
+ * before every `controls.update()`, then `afterUpdate()` after it.
  */
 export class Constraints {
   private readonly targetMin: THREE.Vector3;
@@ -44,9 +46,10 @@ export class Constraints {
     private readonly controls: OrbitControls,
     private readonly keepOut: KeepOut,
     bounds: THREE.Box3,
+    private readonly C: ControlsConfig,
   ) {
     const s = C.panSlack;
-    this.targetMin = new THREE.Vector3(bounds.min.x - s, 1, bounds.min.z - s);
+    this.targetMin = new THREE.Vector3(bounds.min.x - s, C.minTargetY, bounds.min.z - s);
     this.targetMax = new THREE.Vector3(bounds.max.x + s, bounds.max.y, bounds.max.z + s);
   }
 
@@ -56,14 +59,16 @@ export class Constraints {
 
   /** Lowest tilt: the camera may look slightly up at the building but never drops below eye height. */
   beforeUpdate(): void {
+    const C = this.C;
     const t = this.controls.target;
     const dist = this.controls.object.position.distanceTo(t);
     const below = THREE.MathUtils.clamp((t.y - C.minEyeHeight) / Math.max(dist, 1e-3), -1, 1);
-    this.controls.maxPolarAngle = Math.PI / 2 + Math.asin(below);
+    this.controls.maxPolarAngle = Math.min(deg(C.maxPolar), Math.PI / 2 + Math.asin(below));
   }
 
   /** Clamp the pan target and push the camera out of the walls and roof. Returns true if anything moved. */
   afterUpdate(): boolean {
+    const C = this.C;
     const cam = this.controls.object;
     const t = this.controls.target;
     let moved = false;
@@ -84,6 +89,7 @@ export class Constraints {
         [p.z - w.min.z, new THREE.Vector3(0, 0, w.min.z - p.z)],
         [w.max.z - p.z, new THREE.Vector3(0, 0, w.max.z - p.z)],
       ];
+      if (this.keepOut.topExit) pushes.push([w.max.y - p.y, new THREE.Vector3(0, w.max.y - p.y, 0)]);
       pushes.sort((a, b) => a[0] - b[0]);
       p.add(pushes[0][1]);
       moved = true;
@@ -102,7 +108,7 @@ export class Constraints {
  * Keyboard access for the focused canvas: arrows orbit and tilt, + / − zoom,
  * R, Home or 0 resets the view.
  */
-export function attachKeyboard(dom: HTMLElement, controls: OrbitControls, onChange: () => void, onReset: () => void): () => void {
+export function attachKeyboard(dom: HTMLElement, controls: OrbitControls, onChange: () => void, onReset: () => void, C: ControlsConfig): () => void {
   const sph = new THREE.Spherical();
   const off = new THREE.Vector3();
   const step = (dTheta: number, dPhi: number, zoom: number) => {

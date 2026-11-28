@@ -7,7 +7,7 @@ import { MATCH } from "@/lib/viewer/views";
 type Status = "loading" | "ready" | "webgl" | "build" | "context-lost";
 
 const MESSAGES: Record<Exclude<Status, "ready">, string> = {
-  loading: "Generating the building…",
+  loading: "Generating the model…",
   webgl: "This viewer needs WebGL, which is not available in this browser.",
   build: "The model could not be generated. Reload the page to try again.",
   "context-lost": "The graphics context was lost. Reload the page to continue.",
@@ -37,6 +37,8 @@ export default function BuildingViewer() {
   const match = matchId ? MATCH[matchId] : undefined;
   const overlay = Math.min(1, Math.max(0, Number(params.get("overlay") ?? 0)));
   const view = params.get("view");
+  // ?model=apartment shows the single-apartment floor plan instead of the building.
+  const model = params.get("model") === "apartment" ? "apartment" : "building";
 
   useEffect(() => {
     let cancelled = false;
@@ -45,7 +47,8 @@ export default function BuildingViewer() {
       .then(({ createViewer }) => {
         if (cancelled || !hostRef.current) return;
         viewer = createViewer(hostRef.current, {
-          match: match ? matchId : null,
+          model,
+          match: match && model === "building" ? matchId : null,
           initialView: view,
           onReady: () => setStatus("ready"),
           onError: (reason) => setStatus(reason),
@@ -62,7 +65,7 @@ export default function BuildingViewer() {
       cancelled = true;
       viewer?.dispose();
     };
-  }, [match, matchId, view]);
+  }, [match, matchId, view, model]);
 
   const hint = coarse
     ? ["Drag to rotate", "Pinch to zoom", "Two fingers to pan", "Double-tap to reset"]

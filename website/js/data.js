@@ -64,6 +64,30 @@ window.SITE_DATA = {
       shape: "1460,796 1572,796 1572,1004 1460,1005" },
   ],
 
+  /* Residence page (residence.html?id=…): the 3D floor plan (js/viewer.js, model "apartment",
+     generated in lib/apartment from "Apartment floor plan/Plan 3.png"). Every residence shows
+     this one indicative layout. Rooms are listed on the page and labelled in 3D; `at` is the
+     label position in plan metres [x, z], measured from the inside corner of the master
+     bedroom: x towards the balcony, z towards the entrance. */
+  floorPlan: {
+    /* Opening view ("start", "plan" or { azimuth, elevation }), share of the stage the plan fills
+       and a small upward shift that keeps it clear of the toolbar along the bottom. */
+    viewer: { view: "start", fitMargin: 0.88, viewShift: [0, -0.025] },
+    note: "Indicative floor plan. Layouts, room sizes and finishes vary between residences; our sales team will send you the plan of the residence you are interested in.",
+    rooms: [
+      { name: "Living room", size: "5.37 × 4.57 m", at: [7.9, 6.5] },
+      { name: "Dining area", size: "4.33 × 2.21 m", at: [7.7, 3.45] },
+      { name: "Kitchen", size: "5.38 × 2.34 m", at: [8.2, 1.2] },
+      { name: "Master bedroom", size: "2.70 × 4.69 m", at: [1.36, 1.5] },
+      { name: "Bedroom", size: "2.65 × 3.54 m", at: [4.12, 1.78] },
+      { name: "En-suite", size: "1.80 × 1.66 m", at: [2.12, 5.6] },
+      { name: "Bathroom", size: "2.74 × 1.78 m", at: [2.58, 7.62] },
+      { name: "Hall", size: "1.81 × 4.89 m", at: [4.75, 6.3] },
+      { name: "Utility", size: "0.85 × 1.87 m", at: [3.54, 5.7] },
+      { name: "Balcony", size: "0.94 × 4.77 m", at: [10.47, 5.2] },
+    ],
+  },
+
   /* Size of the coordinate space the shapes are traced in. */
   picture: { width: 1920, height: 1080 },
 

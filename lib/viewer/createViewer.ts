@@ -1,11 +1,10 @@
 import * as THREE from "three";
-import { buildBuilding, cameraKeepOut, footprint } from "../building/building";
 import { createMaterials } from "../building/materials";
-import { VIEWER } from "./config";
 import { Constraints, attachDoubleTap, attachKeyboard, createControls } from "./controls";
-import { createEnvironment, createGround, createLights, direction } from "./environment";
+import { createEnvironment, createGround, createLights, direction, sunDirection } from "./environment";
 import { Fit, collectFitPoints, fitToView } from "./framing";
-import { MATCH, MatchCamera, VIEWS } from "./views";
+import { MODELS, ModelDef } from "./models";
+import { MatchCamera } from "./views";
 
 export interface ViewerStats {
   drawCalls: number;
@@ -22,10 +21,16 @@ export interface Viewer {
   canvas: HTMLCanvasElement;
   /** Animate back to the fitted opening view. */
   reset(animate?: boolean): void;
+  /** Animate to a preset (see the model's `views`) or explicit angles, fitted to the viewport. */
+  setView(view: string | ViewAngles, animate?: boolean): void;
   /** Enable or disable the controls; a locked canvas ignores the pointer and leaves the tab order. */
   setInteractive(on: boolean): void;
-  /** Ease the camera `degrees` around the building over `durationMs`, multiplying its distance by `distanceFactor`. A pointer press cancels it. */
+  /** Ease the camera `degrees` around the model over `durationMs`, multiplying its distance by `distanceFactor`. A pointer press cancels it. */
   orbitBy(degrees: number, durationMs: number, distanceFactor?: number): void;
+  /** Ease the camera towards (factor < 1) or away from (factor > 1) the target, within the zoom limits. */
+  zoomBy(factor: number): void;
+  /** Show or hide the labels passed in `options.labels`. */
+  setLabels(on: boolean): void;
   stats(): ViewerStats;
   dispose(): void;
 }
@@ -37,14 +42,23 @@ export interface ViewAngles {
   fov?: number;
 }
 
+/** A text label pinned to a point of the model (model coordinates; for the apartment, plan metres). */
+export interface ViewerLabel {
+  text: string;
+  detail?: string;
+  position: [number, number, number];
+}
+
 export interface ViewerOptions {
-  /** Reference-matching validation camera (img1, img2, img3, img5): fixed camera, no controls. */
+  /** Which model to show: "building" (default) or "apartment". */
+  model?: string | null;
+  /** Reference-matching validation camera (img1, img2, img3, img5): fixed camera, no controls. Building only. */
   match?: string | null;
-  /** Opening direction preset from views.ts (default "start"). */
+  /** Opening direction preset from the model's views (default "start"). */
   initialView?: string | null;
-  /** Opening view: a preset name from views.ts or explicit angles. Takes precedence over `initialView`. */
+  /** Opening view: a preset name or explicit angles. Takes precedence over `initialView`. */
   view?: string | ViewAngles | null;
-  /** Fraction of the frame the fitted building may fill (default 1 − VIEWER.margin). */
+  /** Fraction of the frame the fitted model may fill (default 1 − config.margin). */
   fitMargin?: number;
   /** Moves the rendered picture by these fractions of the canvas size; positive is right and down. */
   viewShift?: [number, number];
@@ -54,13 +68,14 @@ export interface ViewerOptions {
   wheelZoom?: boolean;
   /** CSS touch-action for the canvas, applied after the controls set their own (default "none"). */
   touchAction?: string;
+  /** Labels drawn over the canvas as HTML (class "viewer-label"); hidden while a wall is in front of them. */
+  labels?: ViewerLabel[];
   onReady?: () => void;
   onError?: (reason: "webgl" | "build" | "context-lost") => void;
   /** First user interaction (used to fade the gesture hint). */
   onInteract?: () => void;
 }
 
-const R = VIEWER.render;
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 const TONE: Record<string, THREE.ToneMapping> = {
@@ -70,7 +85,10 @@ const TONE: Record<string, THREE.ToneMapping> = {
 };
 
 export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): Viewer | null {
-  const match: MatchCamera | undefined = opts.match ? MATCH[opts.match] : undefined;
+  const model: ModelDef = MODELS[opts.model ?? "building"] ?? MODELS.building;
+  const CFG = model.config;
+  const R = CFG.render;
+  const match: MatchCamera | undefined = opts.match && model.match ? model.match[opts.match] : undefined;
   const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
   const maxDpr = touch ? R.maxPixelRatioTouch : R.maxPixelRatio;
   const shadowMapSize = touch ? R.shadowMapSizeTouch : R.shadowMapSize;
@@ -105,18 +123,22 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
   canvas.tabIndex = 0;
   canvas.setAttribute("role", "application");
   canvas.setAttribute("aria-roledescription", "3D viewer");
-  canvas.setAttribute("aria-label", "3D model of the building exterior");
+  canvas.setAttribute("aria-label", model.ariaLabel);
   container.appendChild(canvas);
 
   /* ------------------------------------------------------------ scene */
   const scene = new THREE.Scene();
-  let building: THREE.Group;
+  let root: THREE.Group;
+  let occluders: THREE.Box3[] = [];
+  const sunDir = sunDirection(CFG.lighting);
   const t0 = performance.now();
   try {
-    scene.environment = createEnvironment(renderer);
-    scene.environmentIntensity = VIEWER.lighting.environmentIntensity;
+    scene.environment = createEnvironment(renderer, sunDir);
+    scene.environmentIntensity = CFG.lighting.environmentIntensity;
     const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    building = buildBuilding(createMaterials(aniso));
+    const built = model.build(createMaterials(aniso, model.palette));
+    root = built.group;
+    occluders = built.occluders ?? [];
   } catch (err) {
     console.error(err);
     renderer.dispose();
@@ -125,44 +147,47 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
     return null;
   }
   const buildMs = performance.now() - t0;
-  scene.add(building);
-  building.updateMatrixWorld(true);
-  const bounds = new THREE.Box3().setFromObject(building);
-  scene.add(createGround(footprint()));
-  const { sun, hemi, bounce } = createLights(bounds, shadowMapSize);
+  scene.add(root);
+  root.updateMatrixWorld(true);
+  occluders = occluders.map((b) => b.clone().applyMatrix4(root.matrixWorld));
+  const bounds = new THREE.Box3().setFromObject(root);
+  scene.add(createGround(model.footprint(), CFG.ground));
+  const { sun, hemi, bounce } = createLights(bounds, shadowMapSize, CFG.lighting);
   scene.add(sun, sun.target, hemi, bounce, bounce.target);
-  const fitPoints = collectFitPoints(building);
+  const fitPoints = collectFitPoints(root, model.fitCell);
 
   /* ----------------------------------------------------------- camera */
-  const camera = new THREE.PerspectiveCamera(VIEWER.lens.fov, 1, VIEWER.lens.near, VIEWER.lens.far);
+  const camera = new THREE.PerspectiveCamera(CFG.lens.fov, 1, CFG.lens.near, CFG.lens.far);
   // Must be registered before OrbitControls adds its own wheel listener, so it runs first and can stop it.
   const onWheelCapture = (e: WheelEvent) => {
     if (!e.ctrlKey && !e.metaKey) e.stopImmediatePropagation();
   };
   if (opts.wheelZoom === false) canvas.addEventListener("wheel", onWheelCapture, { capture: true, passive: true });
-  const controls = createControls(camera, canvas);
+  const controls = createControls(camera, canvas, CFG.controls);
   // OrbitControls has just set touch-action: none; override it only after that.
   if (opts.touchAction) canvas.style.touchAction = opts.touchAction;
-  const limits = new Constraints(controls, cameraKeepOut(VIEWER.controls.wallClearance), bounds);
+  const limits = new Constraints(controls, model.keepOut(CFG.controls.wallClearance), bounds, CFG.controls);
   if (match) controls.enabled = false;
 
-  const viewSpec = (() => {
-    const v = opts.view ?? opts.initialView;
+  const resolveView = (v: string | ViewAngles | null | undefined): ViewAngles => {
     if (v && typeof v === "object") return v;
-    return VIEWS[v ?? "start"] ?? VIEWS.start;
-  })();
-  const fixedFov = "fov" in viewSpec && typeof viewSpec.fov === "number" ? viewSpec.fov : null;
-  const margin = typeof opts.fitMargin === "number" ? 1 - opts.fitMargin : VIEWER.margin;
+    return model.views[v ?? "start"] ?? model.views.start;
+  };
+  const viewSpec = resolveView(opts.view ?? opts.initialView);
+  const fixedFov = typeof viewSpec.fov === "number" ? viewSpec.fov : null;
+  const margin = typeof opts.fitMargin === "number" ? 1 - opts.fitMargin : CFG.margin;
   const shift = opts.viewShift ?? [0, 0];
   const startDir = direction(viewSpec.azimuth, viewSpec.elevation);
-  const fitStart = (): Fit => fitToView(fitPoints, startDir, camera.fov, camera.aspect, margin);
+  /** Direction the view is fitted from while the user has not moved the camera (start view or a chosen preset). */
+  let fitDir = startDir.clone();
+  const fitFrom = (dir: THREE.Vector3): Fit => fitToView(fitPoints, dir, camera.fov, camera.aspect, margin);
 
   /** Vertical FOV: the lens on landscape screens, wider on portrait so the horizontal FOV holds. */
   const fovFor = (aspect: number) => {
     if (fixedFov !== null) return fixedFov;
-    const minH = THREE.MathUtils.degToRad(VIEWER.lens.minHorizontalFov);
+    const minH = THREE.MathUtils.degToRad(CFG.lens.minHorizontalFov);
     const v = 2 * Math.atan(Math.tan(minH / 2) / aspect);
-    return Math.max(VIEWER.lens.fov, THREE.MathUtils.radToDeg(v));
+    return Math.max(CFG.lens.fov, THREE.MathUtils.radToDeg(v));
   };
 
   const applyMatch = (m: MatchCamera, w: number, h: number) => {
@@ -184,16 +209,72 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
     camera.updateProjectionMatrix();
   };
 
+  /* ----------------------------------------------------------- labels */
+  const labelsLayer = document.createElement("div");
+  labelsLayer.className = "viewer-labels";
+  labelsLayer.setAttribute("aria-hidden", "true");
+  labelsLayer.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none;";
+  const labels = (opts.labels ?? []).map((l) => {
+    const el = document.createElement("div");
+    el.className = "viewer-label";
+    el.style.cssText = "position:absolute;left:0;top:0;white-space:nowrap;will-change:transform;";
+    const name = document.createElement("span");
+    name.className = "viewer-label__name";
+    name.textContent = l.text;
+    el.appendChild(name);
+    if (l.detail) {
+      const d = document.createElement("span");
+      d.className = "viewer-label__detail";
+      d.textContent = l.detail;
+      el.appendChild(d);
+    }
+    labelsLayer.appendChild(el);
+    return { el, pos: new THREE.Vector3(...l.position).applyMatrix4(root.matrixWorld), shown: true };
+  });
+  if (labels.length) container.appendChild(labelsLayer);
+  let labelsOn = true;
+  const ndc = new THREE.Vector3();
+  const ray = new THREE.Ray();
+  const hit = new THREE.Vector3();
+  const updateLabels = () => {
+    if (!labels.length) return;
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    for (const L of labels) {
+      ndc.copy(L.pos).project(camera);
+      let show = labelsOn && ndc.z > -1 && ndc.z < 1 && Math.abs(ndc.x) < 1.05 && Math.abs(ndc.y) < 1.05;
+      if (show) {
+        // hidden while a wall stands between the camera and the label
+        const dist = camera.position.distanceTo(L.pos);
+        ray.origin.copy(camera.position);
+        ray.direction.subVectors(L.pos, camera.position).normalize();
+        for (const b of occluders) {
+          if (ray.intersectBox(b, hit) && hit.distanceTo(camera.position) < dist - 0.05) {
+            show = false;
+            break;
+          }
+        }
+      }
+      L.el.style.transform = `translate3d(${((ndc.x + 1) / 2) * w}px, ${((1 - ndc.y) / 2) * h}px, 0) translate(-50%, -50%)`;
+      if (show !== L.shown) {
+        L.shown = show;
+        L.el.classList.toggle("is-hidden", !show);
+        L.el.style.opacity = show ? "" : "0";
+      }
+    }
+  };
+
   /* ----------------------------------------------------- render loop */
   let raf = 0;
   let onScreen = true;
   let disposed = false;
   let ready = false;
-  let pristine = true; // no user interaction since load / reset: resizes re-fit the view
-  let tween: { p0: THREE.Vector3; t0: THREE.Vector3; p1: THREE.Vector3; t1: THREE.Vector3; start: number; dur: number } | null = null;
+  let pristine = true; // no user interaction since load / reset / preset: resizes re-fit the view
+  /** Camera move in spherical coordinates around a moving target, so presets swing round the model instead of cutting through it. */
+  let tween: { s0: THREE.Spherical; s1: THREE.Spherical; t0: THREE.Vector3; t1: THREE.Vector3; start: number; dur: number } | null = null;
   let orbit: { from: THREE.Spherical; dTheta: number; r1: number; start: number; dur: number } | null = null;
-  const orbitSph = new THREE.Spherical();
-  const orbitOff = new THREE.Vector3();
+  const tmpSph = new THREE.Spherical();
+  const tmpOff = new THREE.Vector3();
   const intervals: number[] = [];
   let lastFrame = 0;
   let lastMean: number | null = null;
@@ -209,16 +290,23 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
     if (!match) {
       if (tween) {
         const k = Math.min(1, (now - tween.start) / tween.dur);
-        camera.position.lerpVectors(tween.p0, tween.p1, ease(k));
-        controls.target.lerpVectors(tween.t0, tween.t1, ease(k));
+        const e = ease(k);
+        controls.target.lerpVectors(tween.t0, tween.t1, e);
+        tmpSph.set(
+          tween.s0.radius + (tween.s1.radius - tween.s0.radius) * e,
+          tween.s0.phi + (tween.s1.phi - tween.s0.phi) * e,
+          tween.s0.theta + (tween.s1.theta - tween.s0.theta) * e,
+        );
+        camera.position.copy(controls.target).add(tmpOff.setFromSpherical(tmpSph));
+        camera.lookAt(controls.target);
         if (k >= 1) tween = null;
         busy = true;
       }
       if (orbit) {
         const k = Math.min(1, (now - orbit.start) / orbit.dur);
         const e = ease(k);
-        orbitSph.set(orbit.from.radius + (orbit.r1 - orbit.from.radius) * e, orbit.from.phi, orbit.from.theta + orbit.dTheta * e);
-        camera.position.copy(controls.target).add(orbitOff.setFromSpherical(orbitSph));
+        tmpSph.set(orbit.from.radius + (orbit.r1 - orbit.from.radius) * e, orbit.from.phi, orbit.from.theta + orbit.dTheta * e);
+        camera.position.copy(controls.target).add(tmpOff.setFromSpherical(tmpSph));
         camera.lookAt(controls.target);
         if (k >= 1) orbit = null;
         busy = true;
@@ -228,6 +316,7 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
       busy = limits.afterUpdate() || busy;
     }
     renderer.render(scene, camera);
+    updateLabels();
     if (!ready) {
       ready = true;
       container.dataset.ready = "1";
@@ -258,9 +347,15 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
   const goTo = (fit: Fit, dir: THREE.Vector3, animate: boolean) => {
     const p1 = fit.target.clone().addScaledVector(dir, fit.distance);
     const t1 = fit.target.clone();
-    limits.setMaxDistance(Math.max(fit.distance * VIEWER.controls.maxDistanceFactor, VIEWER.controls.minDistance * 2));
+    limits.setMaxDistance(Math.max(fit.distance * CFG.controls.maxDistanceFactor, CFG.controls.minDistance * 2));
     if (animate) {
-      tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1, t1, start: performance.now(), dur: VIEWER.controls.resetMs };
+      const s0 = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+      const s1 = new THREE.Spherical().setFromVector3(p1.clone().sub(t1));
+      // turn the short way round
+      let dTheta = s1.theta - s0.theta;
+      dTheta = THREE.MathUtils.euclideanModulo(dTheta + Math.PI, Math.PI * 2) - Math.PI;
+      s1.theta = s0.theta + dTheta;
+      tween = { s0, s1, t0: controls.target.clone(), t1, start: performance.now(), dur: CFG.controls.resetMs };
     } else {
       tween = null;
       camera.position.copy(p1);
@@ -274,7 +369,17 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
     if (match) return;
     pristine = true;
     orbit = null;
-    goTo(fitStart(), startDir, animate);
+    fitDir = startDir.clone();
+    goTo(fitFrom(fitDir), fitDir, animate);
+  };
+
+  const setView = (v: string | ViewAngles, animate = true) => {
+    if (match) return;
+    const a = resolveView(v);
+    pristine = true;
+    orbit = null;
+    fitDir = direction(a.azimuth, a.elevation);
+    goTo(fitFrom(fitDir), fitDir, animate);
   };
 
   const orbitBy = (degrees: number, durationMs: number, distanceFactor = 1) => {
@@ -284,6 +389,18 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
     const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
     orbit = { from, dTheta: THREE.MathUtils.degToRad(degrees), r1: from.radius * distanceFactor, start: performance.now(), dur: Math.max(1, durationMs) };
     requestRender();
+  };
+
+  const zoomBy = (factor: number) => {
+    if (match) return;
+    const r = camera.position.distanceTo(controls.target);
+    const r1 = THREE.MathUtils.clamp(r * factor, controls.minDistance, controls.maxDistance);
+    orbitBy(0, 380, r1 / r);
+  };
+
+  const setLabels = (on: boolean) => {
+    labelsOn = on;
+    updateLabels();
   };
 
   const setInteractive = (on: boolean) => {
@@ -308,9 +425,8 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
       camera.fov = fovFor(camera.aspect);
       if (shift[0] || shift[1]) camera.setViewOffset(w, h, -shift[0] * w, -shift[1] * h, w, h);
       camera.updateProjectionMatrix();
-      if (pristine) {
-        const fit = fitStart();
-        goTo(fit, startDir, false);
+      if (pristine && !tween) {
+        goTo(fitFrom(fitDir), fitDir, false);
       } else if (Math.abs(oldFov - camera.fov) > 1e-3) {
         // keep the apparent size when the lens changes (e.g. phone rotated)
         const k = Math.tan(THREE.MathUtils.degToRad(oldFov / 2)) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -348,6 +464,7 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
       requestRender();
     },
     () => reset(true),
+    CFG.controls,
   );
   const detachTap = attachDoubleTap(canvas, () => reset(true));
 
@@ -380,11 +497,14 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
   return {
     canvas,
     reset,
+    setView,
     setInteractive,
     orbitBy,
+    zoomBy,
+    setLabels,
     stats() {
       let meshes = 0;
-      building.traverse((o) => {
+      root.traverse((o) => {
         if (o instanceof THREE.Mesh) meshes++;
       });
       return {
@@ -431,6 +551,7 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();
+      labelsLayer.remove();
     },
   };
 }

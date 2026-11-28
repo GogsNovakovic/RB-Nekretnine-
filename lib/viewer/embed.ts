@@ -5,12 +5,18 @@
  *   const v = BuildingViewer.mountViewer(element, { view: { azimuth: 150, elevation: 4, fov: 30 }, interactive: false });
  *   v.setInteractive(true); v.orbitBy(-24, 2200, 1.24); v.reset(); v.dispose();
  *
- * The viewer fills `container` (give it a size) and renders only when something changes.
+ *   // the apartment floor plan, with room labels in plan metres
+ *   const a = BuildingViewer.mountViewer(element, { model: "apartment", labels: [{ text: "Kitchen", detail: "5.38 × 2.34 m", position: [8.2, 0.35, 1.2] }] });
+ *   a.setView("plan"); a.zoomBy(0.8); a.setLabels(false);
+ *
+ * The viewer fills `container` (give it a size and a position) and renders only when something changes.
  */
-import { createViewer, type ViewAngles } from "./createViewer";
+import { createViewer, type ViewAngles, type ViewerLabel } from "./createViewer";
 
 export interface MountOptions {
-  /** A preset name from views.ts or explicit angles in degrees. */
+  /** "building" (default) or "apartment". */
+  model?: string;
+  /** A preset name from the model's views or explicit angles in degrees. */
   view?: string | ViewAngles;
   /** Start unlocked (default true). */
   interactive?: boolean;
@@ -18,10 +24,12 @@ export interface MountOptions {
   wheelZoom?: boolean;
   /** CSS touch-action for the canvas, e.g. "pan-y" so a vertical swipe scrolls the page. */
   touchAction?: string;
-  /** Fraction of the frame the fitted building fills. */
+  /** Fraction of the frame the fitted model fills. */
   fitMargin?: number;
   /** [x, y] picture shift as fractions of the stage size; positive is right and down. */
   viewShift?: [number, number];
+  /** HTML labels pinned to points of the model (class "viewer-label"). */
+  labels?: ViewerLabel[];
   onReady?: () => void;
   onError?: (reason: "webgl" | "build" | "context-lost") => void;
   onInteract?: () => void;
@@ -32,7 +40,12 @@ export interface MountedViewer {
   setInteractive(on: boolean): void;
   /** Animate back to `options.view`. */
   reset(): void;
+  /** Animate to a preset ("start", "plan", …) or explicit angles. */
+  setView(view: string | ViewAngles): void;
   orbitBy(degrees: number, durationMs: number, distanceFactor?: number): void;
+  /** < 1 zooms in, > 1 zooms out. */
+  zoomBy(factor: number): void;
+  setLabels(on: boolean): void;
   dispose(): void;
 }
 
@@ -46,12 +59,15 @@ export function mountViewer(container: HTMLElement, options: MountOptions = {}):
       options.onError?.(reason);
     },
   });
-  if (!viewer) throw new Error(`Building viewer could not start (${failure ?? "unknown"})`);
+  if (!viewer) throw new Error(`3D viewer could not start (${failure ?? "unknown"})`);
   return {
     canvas: viewer.canvas,
     setInteractive: viewer.setInteractive,
     reset: () => viewer.reset(true),
+    setView: (v) => viewer.setView(v, true),
     orbitBy: viewer.orbitBy,
+    zoomBy: viewer.zoomBy,
+    setLabels: viewer.setLabels,
     dispose: viewer.dispose,
   };
 }

@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { VIEWER } from "./config";
+import type { ViewerConfig } from "./config";
 
-const L = VIEWER.lighting;
-const G = VIEWER.ground;
+type Lighting = ViewerConfig["lighting"];
+type Ground = ViewerConfig["ground"];
 const deg = THREE.MathUtils.degToRad;
 
 /** Unit vector for an (azimuth, elevation) pair in the building's axes (see config.ts). */
@@ -13,7 +13,9 @@ export function direction(azimuthDeg: number, elevationDeg: number): THREE.Vecto
 }
 
 /** Direction towards the sun. */
-export const SUN_DIR = direction(L.sunAzimuth, L.sunElevation);
+export function sunDirection(L: Lighting): THREE.Vector3 {
+  return direction(L.sunAzimuth, L.sunElevation);
+}
 
 /**
  * Pre-filtered environment for image-based light and reflections on glass and
@@ -21,7 +23,7 @@ export const SUN_DIR = direction(L.sunAzimuth, L.sunElevation);
  * band at the horizon gives windows a readable reflection without modelling any
  * surroundings.
  */
-export function createEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
+export function createEnvironment(renderer: THREE.WebGLRenderer, sunDir: THREE.Vector3): THREE.Texture {
   const scene = new THREE.Scene();
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -32,7 +34,7 @@ export function createEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture 
       horizon: { value: new THREE.Color("#e7e3dc") },
       band: { value: new THREE.Color("#5b6058") },
       ground: { value: new THREE.Color("#7b786f") },
-      sunDir: { value: SUN_DIR },
+      sunDir: { value: sunDir },
     },
     vertexShader: /* glsl */ `
       varying vec3 vDir;
@@ -68,10 +70,11 @@ export function createEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture 
 }
 
 /**
- * Daylight: one shadow-casting sun with its shadow box fitted to the building and
+ * Daylight: one shadow-casting sun with its shadow box fitted to the model and
  * the ground it shades, a hemisphere fill, and a weak upward bounce.
  */
-export function createLights(bounds: THREE.Box3, shadowMapSize: number) {
+export function createLights(bounds: THREE.Box3, shadowMapSize: number, L: Lighting) {
+  const SUN_DIR = sunDirection(L);
   const centre = bounds.getCenter(new THREE.Vector3());
   const radius = bounds.getBoundingSphere(new THREE.Sphere()).radius;
 
@@ -112,7 +115,7 @@ export function createLights(bounds: THREE.Box3, shadowMapSize: number) {
   c.updateProjectionMatrix();
   sun.shadow.bias = -0.0003;
   sun.shadow.normalBias = 0.02;
-  sun.shadow.radius = 2;
+  sun.shadow.radius = L.shadowRadius;
 
   const bounce = new THREE.DirectionalLight("#e1dfd8", L.bounceIntensity);
   bounce.position.copy(centre).add(new THREE.Vector3(-SUN_DIR.x, -1, -SUN_DIR.z).multiplyScalar(radius));
@@ -124,10 +127,10 @@ export function createLights(bounds: THREE.Box3, shadowMapSize: number) {
 /**
  * Ground: an invisible plane that only shows the sun shadow and a faint tint, fading
  * out radially so it has no visible edge, plus a soft contact shadow hugging the
- * footprint so the building sits on the ground even where the sun shadow falls
+ * footprint so the model sits on the ground even where the sun shadow falls
  * behind it.
  */
-export function createGround(footprint: THREE.Box3): THREE.Group {
+export function createGround(footprint: THREE.Box3, G: Ground): THREE.Group {
   const group = new THREE.Group();
   group.name = "Ground";
   const cx = (footprint.min.x + footprint.max.x) / 2;

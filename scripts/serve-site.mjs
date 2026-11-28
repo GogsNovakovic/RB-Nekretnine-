@@ -9,7 +9,17 @@ import handler from "serve-handler";
 const port = Number(process.env.PORT) || 3000;
 const site = resolve(dirname(fileURLToPath(import.meta.url)), "../website");
 
-const server = http.createServer((req, res) => handler(req, res, { public: site }));
+// cleanUrls off: its redirect (/residence.html?id=1.01 → /residence) drops the query string the residence page needs.
+// Without it, "/" needs an explicit rewrite to index.html.
+// no-cache: browsers revalidate every file, so an edited stylesheet or a rebuilt viewer.js shows on a normal reload.
+const config = {
+  public: site,
+  cleanUrls: false,
+  rewrites: [{ source: "/", destination: "/index.html" }],
+  directoryListing: false,
+  headers: [{ source: "**/*", headers: [{ key: "Cache-Control", value: "no-cache" }] }],
+};
+const server = http.createServer((req, res) => handler(req, res, config));
 
 server.on("error", (err) => {
   if (err.code === "EADDRINUSE") {

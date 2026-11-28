@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Residence · RB Residences</title>
+<meta name="description" content="Explore this RB Residences home in 3D: rotate, tilt and zoom the floor plan, see every room and its size, and arrange a private viewing.">
+<meta name="theme-color" content="#000F26">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000F26'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia,Times,serif' font-size='30' font-weight='700' fill='%23C5A169'%3ERB%3C/text%3E%3C/svg%3E">
+<script>
+  /* Runs before first paint: marks JS support and reads motion and data preferences.
+     No splash on this page, so the header is shown straight away. */
+  (function (d, w) {
+    var h = d.documentElement;
+    h.classList.remove("no-js");
+    h.classList.add("js", "is-ready", "splash-gone");
+    var mq = function (q) { return !!(w.matchMedia && w.matchMedia(q).matches); };
+    if (mq("(prefers-reduced-motion: reduce)")) h.classList.add("reduced-motion");
+    var c = navigator.connection;
+    if (c && c.saveData) h.classList.add("save-data");
+  })(document, window);
+</script>
+<link rel="preload" href="assets/fonts/rosario-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="js/viewer.js" as="script">
+<link rel="stylesheet" href="css/styles.css">
+<script defer src="js/data.js"></script>
+<script defer src="js/common.js"></script>
+<script defer src="js/residence.js"></script>
+</head>
+<body class="page-residence">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-area" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 11h6v9M10 15h10M14 4v5"/></symbol>
+  <symbol id="i-terrace" viewBox="0 0 24 24"><path d="M12 6v15M4 11a8 6 0 0 1 16 0zM7 21h10M12 3v3"/></symbol>
+  <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11.5" r="1.8"/></symbol>
+  <symbol id="i-bath" viewBox="0 0 24 24"><path d="M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM6 12V6.5a2.5 2.5 0 0 1 5 0M7 19l-1 2M17 19l1 2"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol>
+  <symbol id="i-view" viewBox="0 0 24 24"><path d="M3 16c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0M3 20c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0M8 11a4 4 0 0 1 8 0"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 11h7M11 4v4M11 11v3M15 13v7M15 13h5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4h4"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h7.5L20 12.5 12.5 20 4 11.5z"/><circle cx="8.5" cy="8.5" r="1.4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 3.5h3.5l2 5-2.4 1.6a11 11 0 0 0 5.8 5.8l1.6-2.4 5 2V19a2 2 0 0 1-2 2A17 17 0 0 1 3 5.5a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 6.5l9 6.5 9-6.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="3.8"/><circle cx="17.2" cy="6.8" r=".6"/></symbol>
+  <symbol id="i-facebook" viewBox="0 0 24 24"><path d="M14.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.4a21 21 0 0 0-2.4-.1c-2.4 0-4 1.4-4 4.1v2.1H8.6v3h2.7V21"/></symbol>
+  <symbol id="i-linkedin" viewBox="0 0 24 24"><path d="M3.5 3.5h17v17h-17zM8 10.5V17M8 7.2v.1M11.5 17v-6.5M11.5 13.2c0-1.7 1-2.8 2.4-2.8s2.1 1 2.1 2.8V17"/></symbol>
+</svg>
+
+<header class="site-header" id="site-header">
+  <div class="site-header__bar">
+    <a class="wordmark" href="index.html" aria-label="RB Residences, home page"><span class="wordmark__name" data-bind="brand.name">RB</span> <span class="wordmark__sub" data-bind="brand.descriptor">Residences</span></a>
+    <nav class="site-nav" id="site-nav" aria-label="Main">
+      <ul class="site-nav__list">
+        <li><a href="index.html#building">The building</a></li>
+        <li><a href="index.html#residences" aria-current="true">Residences</a></li>
+        <li><a href="index.html#availability">Availability</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+      <a class="btn btn--gold site-nav__cta" href="#contact">Register interest</a>
+    </nav>
+    <a class="btn btn--gold btn--sm site-header__cta" href="#contact">Register interest</a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+      <span class="menu-toggle__icon" aria-hidden="true"><span></span><span></span></span>
+      <span class="menu-toggle__label">Menu</span>
+    </button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+
+  <!-- 1. The residence: information and call to action (left), 3D floor plan (right) -->
+  <section class="unit" aria-labelledby="unit-title">
+    <div class="unit__grid">
+      <div class="unit__head">
+        <a class="unit__back" href="index.html#residences"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>All residences</a>
+        <p class="kicker kicker--start kicker--on-dark unit__level" data-u="level">Residence</p>
+        <h1 class="unit__title" id="unit-title" data-u="title">Residence</h1>
+        <div class="unit__meta">
+          <span class="status" data-u="status" hidden></span>
+          <p class="unit__type" data-u="type"></p>
+        </div>
+      </div>
+
+      <div class="unit__stage" id="floor-plan">
+        <div class="unit__backdrop" aria-hidden="true"></div>
+        <div class="unit__viewer" id="unit-viewer"></div>
+        <p class="unit__caption" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg>3D floor plan</p>
+        <p class="unit__status" role="status"></p>
+        <p class="unit__hint" aria-hidden="true"><span class="unit__hint-fine">Drag to rotate · <span data-u="zoomKey">Ctrl</span> + scroll to zoom · Right-drag to pan</span><span class="unit__hint-touch">Drag to rotate · Pinch to zoom · Two fingers to pan</span></p>
+        <p class="unit__wheel" aria-hidden="true">Hold <span data-u="zoomKey">Ctrl</span> and scroll to zoom</p>
+        <div class="unit__tools" role="group" aria-label="3D floor plan view" hidden>
+          <div class="tools__seg">
+            <button class="tool" type="button" data-view="start" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg><span>3D</span></button>
+            <button class="tool" type="button" data-view="plan" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-plan"/></svg><span>Plan</span></button>
+          </div>
+          <span class="tools__sep" aria-hidden="true"></span>
+          <button class="tool tool--icon" type="button" data-zoom="0.72" aria-label="Zoom in" title="Zoom in"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          <button class="tool tool--icon" type="button" data-zoom="1.38" aria-label="Zoom out" title="Zoom out"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <button class="tool tool--icon" type="button" data-act="reset" aria-label="Reset the view" title="Reset the view"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg></button>
+          <span class="tools__sep" aria-hidden="true"></span>
+          <button class="tool" type="button" data-act="labels" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg><span>Rooms</span></button>
+        </div>
+        <p class="sr-only" id="viewer-help">Interactive 3D floor plan. Drag or use the arrow keys to rotate and tilt. Hold Control or Command and scroll, pinch, or press plus and minus to zoom. Right-drag or drag with two fingers to pan. Double-click, double-tap, or press R to reset the view. The rooms and their sizes are also listed below.</p>
+      </div>
+
+      <div class="unit__details">
+        <p class="unit__lead" data-u="lead"></p>
+        <dl class="facts unit__facts" data-u="facts"></dl>
+        <p class="unit__price" data-u="price"></p>
+        <div class="unit__cta" data-u="cta"></div>
+        <nav class="unit__pager" aria-label="Other residences" data-u="pager"></nav>
+      </div>
+    </div>
+    <noscript><p class="noscript-note unit__noscript">This page needs JavaScript to show the residence. Please <a href="index.html">return to the homepage</a> or <a href="#contact">contact our sales team</a>.</p></noscript>
+  </section>
+
+  <!-- 2. Rooms and position in the building -->
+  <section class="plan-info" id="rooms" aria-labelledby="rooms-title" data-surface="light">
+    <div class="container plan-info__grid">
+      <div class="rooms">
+        <p class="kicker kicker--start">Floor plan</p>
+        <h2 class="section-title section-title--start" id="rooms-title">Room by room</h2>
+        <ul class="rooms__list" data-u="rooms"></ul>
+        <p class="rooms__note" data-u="planNote"></p>
+      </div>
+      <div class="locator">
+        <p class="kicker kicker--start">In the building</p>
+        <h2 class="section-title section-title--start" id="locator-title">Where it is</h2>
+        <div class="locator__frame">
+          <img class="locator__photo" draggable="false" src="assets/img/building-1280.webp" srcset="assets/img/building-1280.webp 1280w, assets/img/building-1518.webp 1518w" sizes="(min-width: 960px) 58vw, 100vw" width="1280" height="720" alt="" loading="lazy" decoding="async">
+          <svg class="locator__svg" viewBox="0 0 1920 1080" preserveAspectRatio="none" role="group" aria-labelledby="locator-title" focusable="false"></svg>
+        </div>
+        <p class="locator__caption" data-u="locatorCaption"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. More residences -->
+  <section class="avail avail--more" id="more" aria-labelledby="more-title" data-surface="light">
+    <div class="container">
+      <header class="section-head">
+        <p class="kicker">Availability</p>
+        <h2 class="section-title" id="more-title">More residences</h2>
+        <p class="section-lead">Other homes in the building, each with its own outdoor space and a view of the sea.</p>
+      </header>
+    </div>
+    <ul class="avail__list" id="more-list"></ul>
+  </section>
+
+  <!-- 4. Contact -->
+  <section class="contact" id="contact" aria-labelledby="contact-title" data-surface="light">
+    <div class="container contact__grid">
+      <div class="contact__info">
+        <p class="kicker kicker--start">Contact</p>
+        <h2 class="section-title section-title--start" id="contact-title">Arrange a viewing</h2>
+        <p class="contact__lead" data-u="contactLead">Tell us which residence you have in mind and our sales team will send you floor plans, prices and viewing times.</p>
+        <ul class="contact__list">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg><span><strong data-bind="contact.gallery.title">Sales gallery</strong><br><span data-bind-lines="contact.gallery.lines">Seafront Promenade 1<br>Mediterranean coast</span></span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span data-bind="contact.gallery.hours">Monday to Saturday, 10:00–18:00, by appointment</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><a data-bind-tel="contact.phone" href="tel:+38200123456">+382 00 123 456</a></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg><a data-bind-mail="contact.email" href="mailto:sales@rbresidences.example">sales@rbresidences.example</a></li>
+        </ul>
+      </div>
+
+      <div class="contact__panel">
+        <form class="form" id="enquiry" novalidate>
+          <div class="form__row">
+            <div class="field">
+              <label for="f-name">Full name <span class="field__req" aria-hidden="true">*</span></label>
+              <input id="f-name" name="name" type="text" autocomplete="name" required aria-required="true">
+              <p class="field__error" id="f-name-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="f-email">Email <span class="field__req" aria-hidden="true">*</span></label>
+              <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required aria-required="true">
+              <p class="field__error" id="f-email-error" hidden></p>
+            </div>
+          </div>
+          <div class="form__row">
+            <div class="field">
+              <label for="f-phone">Phone <span class="field__opt">(optional)</span></label>
+              <input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel">
+              <p class="field__error" id="f-phone-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="f-residence">Residence of interest</label>
+              <div class="select"><select id="f-residence" name="residence"><option value="">Not sure yet</option></select></div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-message">Message <span class="field__opt">(optional)</span></label>
+            <textarea id="f-message" name="message" rows="4" autocomplete="off"></textarea>
+          </div>
+          <div class="field field--check">
+            <input id="f-consent" name="consent" type="checkbox" required aria-required="true">
+            <label for="f-consent">I agree that RB Residences may contact me about this enquiry and store my details for that purpose. <span class="field__req" aria-hidden="true">*</span></label>
+            <p class="field__error" id="f-consent-error" hidden></p>
+          </div>
+          <p class="form__status" id="form-status" role="alert" hidden></p>
+          <button class="btn btn--gold btn--block" type="submit">Send enquiry</button>
+          <noscript><p class="noscript-note">This form needs JavaScript. You can also email <a href="mailto:sales@rbresidences.example">sales@rbresidences.example</a>.</p></noscript>
+        </form>
+        <div class="form-done" id="form-done" tabindex="-1" hidden>
+          <p class="kicker kicker--start">Enquiry received</p>
+          <h3 class="form-done__title" id="form-done-title"></h3>
+          <p class="form-done__text" id="form-done-text"></p>
+          <button class="btn btn--ghost-dark" type="button" id="form-again">Send another enquiry</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="site-footer__top">
+      <div class="site-footer__brand">
+        <a class="wordmark wordmark--footer" href="index.html" aria-label="RB Residences, home page"><span class="wordmark__name" data-bind="brand.name">RB</span> <span class="wordmark__sub" data-bind="brand.descriptor">Residences</span></a>
+        <p class="site-footer__line" data-bind="brand.tagline">A boutique collection of nine residences above the Mediterranean.</p>
+      </div>
+      <div class="site-footer__dev">
+        <span>A development by</span>
+        <img src="assets/img/rb-nekretnine.webp" width="150" height="72" alt="RB Nekretnine" loading="lazy" decoding="async">
+      </div>
+    </div>
+    <div class="site-footer__cols">
+      <div class="site-footer__col">
+        <h2 class="site-footer__title">Explore</h2>
+        <ul>
+          <li><a href="index.html#building">The building</a></li>
+          <li><a href="index.html#residences">Residences</a></li>
+          <li><a href="index.html#availability">Availability</a></li>
+          <li><a href="#contact">Register interest</a></li>
+        </ul>
+      </div>
+      <div class="site-footer__col">
+        <h2 class="site-footer__title">Contact</h2>
+        <ul>
+          <li data-bind-lines="contact.gallery.lines">Seafront Promenade 1<br>Mediterranean coast</li>
+          <li><a data-bind-tel="contact.phone" href="tel:+38200123456">+382 00 123 456</a></li>
+          <li><a data-bind-mail="contact.email" href="mailto:sales@rbresidences.example">sales@rbresidences.example</a></li>
+        </ul>
+      </div>
+      <div class="site-footer__col">
+        <h2 class="site-footer__title">Follow</h2>
+        <ul class="site-footer__social" id="social-list">
+          <li><a href="https://instagram.example/rbresidences" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-instagram"/></svg>Instagram</a></li>
+          <li><a href="https://facebook.example/rbresidences" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-facebook"/></svg>Facebook</a></li>
+          <li><a href="https://linkedin.example/company/rb-nekretnine" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-linkedin"/></svg>LinkedIn</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="site-footer__bottom">
+      <p>© <span id="year">2026</span> <span data-bind="brand.fullName">RB Residences</span>. All rights reserved.</p>
+      <ul class="site-footer__legal">
+        <li><a href="privacy.html">Privacy policy</a></li>
+        <li><a href="cookies.html">Cookie policy</a></li>
+        <li><a href="terms.html">Terms of use</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
