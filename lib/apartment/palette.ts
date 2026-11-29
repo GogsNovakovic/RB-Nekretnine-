@@ -26,6 +26,13 @@ export const APARTMENT_PALETTE: Record<string, MaterialSpec> = {
   hearth: { color: "#3f4144", roughness: 0.65 }, // slate surround and hearth
   soot: { color: "#1d1c1b", roughness: 1 },
 
+  /* stairwell going down below the floor: vertex colours fade it into shadow (no shadow map below ground) */
+  wellWall: { color: "#ebe8e3", roughness: 0.95, vertexColors: true, shadows: false },
+  wellStep: { color: "#c8a27a", roughness: 0.6, vertexColors: true, shadows: false },
+
+  /* outside: porch and door-step slabs, as the building's terraces */
+  terrace: PALETTE.terrace,
+
   /* shared with the building */
   frame: PALETTE.frame,
   sill: PALETTE.sill,

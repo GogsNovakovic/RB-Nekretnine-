@@ -37,8 +37,8 @@ export default function BuildingViewer() {
   const match = matchId ? MATCH[matchId] : undefined;
   const overlay = Math.min(1, Math.max(0, Number(params.get("overlay") ?? 0)));
   const view = params.get("view");
-  // ?model=apartment shows the single-apartment floor plan instead of the building.
-  const model = params.get("model") === "apartment" ? "apartment" : "building";
+  // ?model=apartment-one-bed | apartment-two-bed | apartment-three-bed shows a floor plan instead of the building.
+  const model = params.get("model") ?? "building";
 
   useEffect(() => {
     let cancelled = false;

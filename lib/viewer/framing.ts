@@ -15,6 +15,7 @@ export function collectFitPoints(root: THREE.Object3D, cell = 0.4): Float32Array
   root.traverse((o) => {
     if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh || !o.visible) return;
     if (o.parent?.name === "Interiors") return; // always inside the walls
+    if (excludedFromFit(o)) return; // below the ground (stairwell), seen only through its opening
     const pos = o.geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
@@ -25,6 +26,22 @@ export function collectFitPoints(root: THREE.Object3D, cell = 0.4): Float32Array
     }
   });
   return new Float32Array(out);
+}
+
+/** True for objects marked `userData.noFit`, or inside a group that is. */
+export function excludedFromFit(o: THREE.Object3D): boolean {
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.userData.noFit) return true;
+  return false;
+}
+
+/** Bounding box of the visible model, leaving out parts marked `noFit`. */
+export function modelBounds(root: THREE.Object3D): THREE.Box3 {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  root.traverse((o) => {
+    if (o instanceof THREE.Mesh && !excludedFromFit(o)) box.expandByObject(o, false);
+  });
+  return box;
 }
 
 export interface Fit {

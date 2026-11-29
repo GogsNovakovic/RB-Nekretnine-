@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { createMaterials } from "../building/materials";
 import { Constraints, attachDoubleTap, attachKeyboard, createControls } from "./controls";
 import { createEnvironment, createGround, createLights, direction, sunDirection } from "./environment";
-import { Fit, collectFitPoints, fitToView } from "./framing";
+import { Fit, collectFitPoints, fitToView, modelBounds } from "./framing";
 import { MODELS, ModelDef } from "./models";
 import { MatchCamera } from "./views";
 
@@ -47,6 +47,8 @@ export interface ViewerLabel {
   text: string;
   detail?: string;
   position: [number, number, number];
+  /** Small room: hidden while the model is small on screen (the layer has class "is-compact"). */
+  minor?: boolean;
 }
 
 export interface ViewerOptions {
@@ -150,7 +152,7 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
   scene.add(root);
   root.updateMatrixWorld(true);
   occluders = occluders.map((b) => b.clone().applyMatrix4(root.matrixWorld));
-  const bounds = new THREE.Box3().setFromObject(root);
+  const bounds = modelBounds(root);
   scene.add(createGround(model.footprint(), CFG.ground));
   const { sun, hemi, bounce } = createLights(bounds, shadowMapSize, CFG.lighting);
   scene.add(sun, sun.target, hemi, bounce, bounce.target);
@@ -216,7 +218,7 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
   labelsLayer.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none;";
   const labels = (opts.labels ?? []).map((l) => {
     const el = document.createElement("div");
-    el.className = "viewer-label";
+    el.className = "viewer-label" + (l.minor ? " viewer-label--minor" : "");
     el.style.cssText = "position:absolute;left:0;top:0;white-space:nowrap;will-change:transform;";
     const name = document.createElement("span");
     name.className = "viewer-label__name";
@@ -236,10 +238,19 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
   const ndc = new THREE.Vector3();
   const ray = new THREE.Ray();
   const hit = new THREE.Vector3();
+  /** Below this many pixels per metre at the orbit target, labels go compact (names only, minor rooms hidden). */
+  const COMPACT_PPM = 48;
+  let compact: boolean | null = null;
   const updateLabels = () => {
     if (!labels.length) return;
     const w = container.clientWidth;
     const h = container.clientHeight;
+    const ppm = h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.max(0.1, camera.position.distanceTo(controls.target)));
+    const c = ppm < COMPACT_PPM;
+    if (c !== compact) {
+      compact = c;
+      labelsLayer.classList.toggle("is-compact", c);
+    }
     for (const L of labels) {
       ndc.copy(L.pos).project(camera);
       let show = labelsOn && ndc.z > -1 && ndc.z < 1 && Math.abs(ndc.x) < 1.05 && Math.abs(ndc.y) < 1.05;

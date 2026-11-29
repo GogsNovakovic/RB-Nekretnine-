@@ -1063,6 +1063,10 @@ main:focus { outline: none; }
 }
 .viewer-label__name { font: 600 0.625rem / 1.1 var(--f-body); letter-spacing: 0.14em; text-transform: uppercase; }
 .viewer-label__detail { font: 500 0.6875rem / 1.1 var(--f-body); letter-spacing: 0.02em; color: var(--c-gold-light); font-variant-numeric: tabular-nums; }
+/* the plan is small on screen: names only, small rooms appear as you zoom in */
+.viewer-labels.is-compact .viewer-label { padding: 4px 7px; }
+.viewer-labels.is-compact .viewer-label__detail { display: none; }
+.viewer-labels.is-compact .viewer-label--minor { visibility: hidden; }
 @media (max-width: 640px) {
   .viewer-label { padding: 3px 6px; }
   .viewer-label__name { font-size: 0.5625rem; letter-spacing: 0.1em; }
@@ -1073,7 +1077,8 @@ main:focus { outline: none; }
 .plan-info { background: var(--c-ivory); padding: var(--space-section) 0; scroll-margin-top: calc(var(--header-h) + var(--header-inset)); }
 .plan-info__grid { display: grid; gap: 56px; align-items: start; }
 @media (min-width: 960px) { .plan-info__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(48px, 6vw, 96px); } }
-.rooms__list { margin-top: 26px; border-top: 1px solid var(--c-line); }
+.rooms__summary { margin-top: 18px; color: var(--c-muted); max-width: 32em; }
+.rooms__list { margin-top: 24px; border-top: 1px solid var(--c-line); }
 .rooms__list li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--c-line); }
 .rooms__name { font-weight: 500; color: var(--c-ink); }
 .rooms__size { font-size: 0.9375rem; font-variant-numeric: tabular-nums; color: var(--c-muted); white-space: nowrap; }

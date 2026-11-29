@@ -93,7 +93,7 @@
       <div class="unit__stage" id="floor-plan">
         <div class="unit__backdrop" aria-hidden="true"></div>
         <div class="unit__viewer" id="unit-viewer"></div>
-        <p class="unit__caption" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg>3D floor plan</p>
+        <p class="unit__caption" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg>3D floor plan<span class="unit__caption-type"> · <span data-u="planName"></span></span></p>
         <p class="unit__status" role="status"></p>
         <p class="unit__hint" aria-hidden="true"><span class="unit__hint-fine">Drag to rotate · <span data-u="zoomKey">Ctrl</span> + scroll to zoom · Right-drag to pan</span><span class="unit__hint-touch">Drag to rotate · Pinch to zoom · Two fingers to pan</span></p>
         <p class="unit__wheel" aria-hidden="true">Hold <span data-u="zoomKey">Ctrl</span> and scroll to zoom</p>
@@ -127,10 +127,11 @@
   <section class="plan-info" id="rooms" aria-labelledby="rooms-title" data-surface="light">
     <div class="container plan-info__grid">
       <div class="rooms">
-        <p class="kicker kicker--start">Floor plan</p>
+        <p class="kicker kicker--start">Floor plan · <span data-u="planName">Type</span></p>
         <h2 class="section-title section-title--start" id="rooms-title">Room by room</h2>
+        <p class="rooms__summary" data-u="planSummary"></p>
         <ul class="rooms__list" data-u="rooms"></ul>
-        <p class="rooms__note" data-u="planNote"></p>
+        <p class="rooms__note"><span data-u="planShared"></span> <span data-u="planNote"></span></p>
       </div>
       <div class="locator">
         <p class="kicker kicker--start">In the building</p>

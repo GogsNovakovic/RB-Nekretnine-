@@ -75,14 +75,14 @@ replaced. `Building/REFERENCES.md` has the full reference inspection.
 | `lib/building/geom.ts` | Façade frames, wall-with-openings builder, per-section mesh merging |
 | `lib/building/textures.ts` / `materials.ts` | Procedural textures (plain-colour fallback) and the material factory |
 | `lib/viewer/config.ts` | Lens, framing, control limits, render quality, lighting and ground (`VIEWER` for the building, `APARTMENT_VIEWER` for the floor plan) |
-| `lib/viewer/models.ts` | The two models (building, apartment): config, palette, views, builder, footprint, camera keep-out |
+| `lib/viewer/models.ts` | The models (building and the three apartment layouts): config, palette, views, builder, footprint, camera keep-out |
 | `lib/viewer/views.ts` | Opening directions and the solved reference cameras |
 | `lib/viewer/framing.ts` | Fits the model into the viewport for any direction and aspect |
 | `lib/viewer/controls.ts` | Orbit controls, limits, keyboard, double-tap reset |
 | `lib/viewer/environment.ts` | Sun with fitted shadows, sky fill, reflection-only sky, fading ground shadow |
 | `lib/viewer/createViewer.ts` | Renderer, render-on-demand loop, resize, visibility, room labels, preset views, disposal |
-| `lib/apartment/` | The apartment floor plan: `spec.ts` (measurements), `palette.ts`, `apartment.ts` (generator) |
-| `app/components/BuildingViewer.tsx` | Mounts the viewer; loading and error states, gesture hint. `?model=apartment` shows the floor plan |
+| `lib/apartment/` | Apartment floor plans: `spec.ts` (shared heights, layout format), `layouts/` (one per type), `apartment.ts` (generator), `kit.ts`, `palette.ts` |
+| `app/components/BuildingViewer.tsx` | Mounts the viewer; loading and error states, gesture hint. `?model=apartment-one-bed` (or `-two-bed`, `-three-bed`) shows a floor plan |
 | `public/validation/` | Downscaled reference renders for `?overlay=` |
 
 Scene graph: `Building` › `Facades` (Front, Right, Left, Rear) · `StairCore` (Entrance,
@@ -117,37 +117,48 @@ only checked through the code path and a narrow desktop window), Safari and Fire
   surroundings.
 - Interiors are simple boxes, there only to keep the windows from looking flat.
 
-## Apartment floor plan: interactive 3D model
+## Apartment floor plans: interactive 3D models
 
-The residence page shows one apartment as an open-topped 3D floor plan, without furniture,
-generated in code like the building (`lib/apartment/`). It uses the same renderer, lens, tone
-mapping, materials, lighting style, controls and framing, with the limits in
+Each residence page shows its apartment as an open-topped 3D floor plan, without furniture,
+generated in code like the building. There are three layouts, one per stack of residences;
+`plan` on each residence in `website/js/data.js` picks one. All three use the building's
+renderer, lens, tone mapping, materials, lighting style, controls and framing, with the limits in
 `APARTMENT_VIEWER` (`lib/viewer/config.ts`).
 
-**Source.** `Apartment floor plan/Plan 3.png`. Plans 1 and 2 show the same layout and supplied
-the door swings, the balcony door and the window types. Plans 4 and 5 are different flats
-and are not used. Wall faces were measured on Plan 3 at 129.5 px/m, a scale fitted to its
-nine labelled room sizes; all nine match to within 2 cm.
+| Type | Residences | Source (`Apartment floor plan/`) | Scale, check | Model id |
+| --- | --- | --- | --- | --- |
+| A, one bedroom | G.02, 1.02, 2.02 | Plan 4 | 136.8 × 135.7 px/m from its dimension lines; labelled areas (259 and 131 sq ft) agree | `apartment-one-bed` |
+| B, two bedrooms | G.03, 1.03, 2.03 | Plan 3, with Plans 1 and 2 (same flat) | 129.5 px/m; all 9 labelled room sizes within 2 cm | `apartment-two-bed` |
+| C, three bedrooms | G.01, 1.01, 2.01 | Plan 5 | 90.5 px/m; all 13 labelled room sizes within 4 cm | `apartment-three-bed` |
 
 | | |
 | --- | --- |
-| Rooms | Master bedroom (L-shaped) 2.70 × 4.69, bedroom 2.65 × 3.54, open-plan kitchen, dining and living room 5.37 wide, hall 1.81 × 4.89, en-suite 1.80 × 1.66, bathroom 2.74 × 1.78, utility cupboard, recessed balcony 0.94 × 4.77 m |
-| Shell | 11.2 × 8.8 m outside, walls cut at 2.6 m with a dark top (the poche of a floor plan) |
-| Openings | 7 doors standing open (swings from Plan 2), 3 rear windows, a balcony window and a glazed sliding door, chimney breast with firebox, slate hearth and surround |
-| Finishes | Oak boards, porcelain tiles in the bathrooms, the building's pavers and glass railing on the balcony |
+| A | Open kitchen and living room with bi-fold doors to a full-length balcony, bedroom, walk-in wardrobe, L-shaped bathroom, laundry and pantry cupboards, private staircase down from the entrance landing |
+| B | L-shaped master bedroom with en-suite, bedroom, bathroom, utility, hall, open kitchen, dining and living room with a fireplace, recessed balcony with a sliding door |
+| C | Central hall; master bedroom with walk-in wardrobe and en-suite, bedroom 2 with closet, bedroom 3 with wardrobe, bathroom, laundry with its own outside door, storage, coat closet, open kitchen, dining and living room, covered porch |
+| All | Walls cut at 2.6 m with a dark top (the poche of a floor plan), doors standing open with their drawn swings, timber windows and glass as on the building, oak floors, tiled bathrooms |
 
 **Inferred, not drawn:** exterior wall thickness (0.25 m, thickened outwards so room sizes stay
-as measured), heights (slab, 2.6 m cut, doors 2.1 m, sills), finishes, the fireplace surround
-and mantel. They are listed in `EVIDENCE` in `lib/apartment/spec.ts`.
+as drawn), all heights (slab, 2.6 m cut, doors 2.1 m, sills), finishes (Plan 5's bedroom carpet is
+shown as oak), the fireplace surround and mantel (B), the direction of Type A's staircase (taken to
+go down from the entrance landing to the floor below). Each layout lists them in its `evidence`.
+
+**Code.** `lib/apartment/spec.ts` holds the shared heights and the `Layout` format: walls with
+their openings (doors with swing and hinge side, windows, glazed doors, plain holes), slabs, floor
+finishes, balconies, outdoor pads, cupboard fronts and layout-specific extras.
+`lib/apartment/layouts/` has one file per type; `apartment.ts` turns a layout into the model.
+Type A's stairwell goes below the ground, so it is drawn with depth-faded surfaces and an invisible
+ground mask that shows it only through its opening; framing and shadows leave it out.
 
 **Controls.** As the building, except that the camera stays at least 12° above the horizon
 (lower, the walls hide the plan), keeps 0.35 m clear of the walls and may pass over them, since
-there is no roof. Presets: `start`, `plan` (from straight above), `balcony`, `bedrooms`.
-Labels passed to the viewer are HTML elements pinned to model points and hidden while a wall is in
-front of them.
+there is no roof. Presets: `start`, `plan` (from straight above), `left`, `right`, `rear`; a type
+can open from its own view (`view` in `data.js`). Labels are HTML elements pinned to model points
+and hidden while a wall is in front of them. When the plan is small on screen they show names only
+and rooms marked `minor` hide until you zoom in.
 
-**Measured** (Apple M4 MacBook, Chrome, DPR 2, 1890 × 1404 drawing buffer): 28 draw calls,
-≈ 5.8k triangles, generated in ≈ 62 ms, a steady 16.7 ms frame while the camera moves.
+**Measured** (Apple M4 MacBook, Chrome, DPR 2): type B 28 draw calls, ≈ 5.8k triangles, generated
+in ≈ 62 ms; types A–C all hold a steady 16.7 ms frame while the camera moves.
 
 ## Website (`website/`)
 
@@ -171,11 +182,11 @@ npm run build:viewer         # rebuilds dist/viewer.js and copies it to website/
 | `lib/viewer/embed.ts` | `mountViewer(container, options)` → `{ canvas, setInteractive, reset, setView, orbitBy, zoomBy, setLabels, dispose }` |
 
 **Residence page.** Every balcony on the homepage picker and every card links to
-`residence.html?id=<id>`. The page shows that residence's data from `data.js` beside the same
-3D floor plan (one indicative layout for all residences; the page says so). An id that is missing
-or unknown shows "Choose a residence" with the available homes. A plain mouse wheel over the plan
-scrolls the page and shows "Hold ⌘ / Ctrl and scroll to zoom"; pinch, Ctrl/⌘ + wheel, the
-+ / − buttons and the keyboard zoom.
+`residence.html?id=<id>`. The page shows that residence's data from `data.js` beside the 3D floor
+plan of its type, lists the type's rooms and names the residences that share it. Plans are marked
+indicative. An id that is missing or unknown shows "Choose a residence" with the available homes. A
+plain mouse wheel over the plan scrolls the page and shows "Hold ⌘ / Ctrl and scroll to zoom";
+pinch, Ctrl/⌘ + wheel, the + / − buttons and the keyboard zoom.
 
 **Hosting.** The page needs the `?id=` query string. `npm run dev` therefore serves the site with
 `cleanUrls` off: serve-handler's clean-URL redirect (`/residence.html?id=1.01` → `/residence`)

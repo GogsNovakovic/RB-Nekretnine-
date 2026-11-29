@@ -44,6 +44,10 @@
     return;
   }
 
+  // the residence's floor plan type (each stack of residences shares one layout)
+  var FP = D.floorPlans || {};
+  var plan = (FP.types || {})[r.plan] || null;
+
   renderUnit();
   initViewer();
   renderRooms();
@@ -173,20 +177,21 @@
     if (!RB.hasWebGL2()) return fail("webgl");
     setStatus("Loading the 3D floor plan…");
 
-    var rooms = (D.floorPlan && D.floorPlan.rooms) || [];
+    if (!plan || !plan.model) return fail("plan");
+    var rooms = plan.rooms || [];
     var mount = function () {
       if (!window.BuildingViewer || !window.BuildingViewer.mountViewer) return fail("script");
       try {
-        var FV = (D.floorPlan && D.floorPlan.viewer) || {};
+        var FV = FP.viewer || {};
         viewer = window.BuildingViewer.mountViewer(host, {
-          model: "apartment",
-          view: FV.view,
+          model: plan.model,
+          view: plan.view || FV.view,
           fitMargin: FV.fitMargin,
           viewShift: FV.viewShift,
           // the page keeps scrolling under the wheel; Ctrl / ⌘ + wheel, pinch and the buttons zoom
           wheelZoom: false,
           // labels float at about table height, so walls in front of a room hide them less often
-          labels: rooms.map(function (rm) { return { text: rm.name, detail: rm.size, position: [rm.at[0], 0.9, rm.at[1]] }; }),
+          labels: rooms.map(function (rm) { return { text: rm.name, detail: rm.size, minor: !!rm.minor, position: [rm.at[0], 0.9, rm.at[1]] }; }),
           onReady: function () {
             if (failed) return;
             setStatus("");
@@ -227,7 +232,9 @@
       stage.classList.add("hint-done");
       if (b.hasAttribute("data-view")) {
         var name = b.getAttribute("data-view");
-        viewer.setView(name);
+        // "3D" goes back to this floor plan's opening view
+        if (name === "start") viewer.reset();
+        else viewer.setView(name);
         setPressed(name);
       } else if (b.hasAttribute("data-zoom")) {
         viewer.zoomBy(Number(b.getAttribute("data-zoom")));
@@ -253,9 +260,19 @@
 
   /* ================================================================== rooms */
   function renderRooms() {
-    var FP = D.floorPlan || {};
     var el = u("rooms");
-    el.innerHTML = (FP.rooms || []).map(function (rm) {
+    if (!plan) {
+      $(".plan-info .rooms").hidden = true;
+      return;
+    }
+    // "Floor plan · Type B", and which other residences share it
+    (U.planName || []).forEach(function (e) { e.textContent = plan.name; });
+    u("planSummary").textContent = plan.summary || "";
+    var same = list.filter(function (x) { return x !== r && x.plan === r.plan; }).map(function (x) { return x.id; });
+    u("planShared").textContent = same.length
+      ? "Residences " + same.join(" and ") + " have the same layout."
+      : "";
+    el.innerHTML = (plan.rooms || []).map(function (rm) {
       return '<li><span class="rooms__name">' + esc(rm.name) + '</span><span class="rooms__size">' + esc(rm.size || "") + "</span></li>";
     }).join("");
     u("planNote").textContent = FP.note || "";

@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import { apartmentFootprint, apartmentKeepOut, buildApartment } from "../apartment/apartment";
+import { ONE_BED } from "../apartment/layouts/oneBed";
+import { THREE_BED } from "../apartment/layouts/threeBed";
+import { TWO_BED } from "../apartment/layouts/twoBed";
 import { APARTMENT_PALETTE } from "../apartment/palette";
+import { Layout } from "../apartment/spec";
 import { buildBuilding, cameraKeepOut, footprint } from "../building/building";
 import { Materials } from "../building/materials";
 import { MaterialSpec, PALETTE } from "../building/palette";
@@ -49,21 +53,34 @@ const building: ModelDef = {
   match: MATCH,
 };
 
-const apartment: ModelDef = {
-  id: "apartment",
-  ariaLabel: "3D floor plan of the residence",
+/** One apartment layout as an open-topped floor plan; all layouts share the apartment viewer settings. */
+const apartment = (layout: Layout, name: string): ModelDef => ({
+  id: `apartment-${layout.id}`,
+  ariaLabel: `3D floor plan of the ${name} residence`,
   config: APARTMENT_VIEWER,
   palette: APARTMENT_PALETTE,
   views: {
-    start: { ...APARTMENT_VIEWER.start, label: "From above the entrance side" },
+    start: { ...APARTMENT_VIEWER.start, label: "From above the front, turned a little" },
     plan: { azimuth: 0, elevation: 86, label: "Plan view, from straight above" },
-    balcony: { azimuth: 70, elevation: 40, label: "From the balcony side" },
-    bedrooms: { azimuth: 200, elevation: 48, label: "From the bedroom side" },
+    left: { azimuth: -70, elevation: 40, label: "From the left" },
+    right: { azimuth: 70, elevation: 40, label: "From the right" },
+    rear: { azimuth: 200, elevation: 48, label: "From the rear" },
   },
-  build: buildApartment,
+  build: (m) => buildApartment(layout, m),
   fitCell: 0.05,
-  footprint: apartmentFootprint,
-  keepOut: apartmentKeepOut,
-};
+  footprint: () => apartmentFootprint(layout),
+  keepOut: (c) => apartmentKeepOut(layout, c),
+});
 
-export const MODELS: Record<string, ModelDef> = { building, apartment };
+const oneBed = apartment(ONE_BED, "one-bedroom");
+const twoBed = apartment(TWO_BED, "two-bedroom");
+const threeBed = apartment(THREE_BED, "three-bedroom");
+
+/** Model ids for mountViewer({ model }). "apartment" is the two-bedroom layout, kept for older links. */
+export const MODELS: Record<string, ModelDef> = {
+  building,
+  [oneBed.id]: oneBed,
+  [twoBed.id]: twoBed,
+  [threeBed.id]: threeBed,
+  apartment: twoBed,
+};
