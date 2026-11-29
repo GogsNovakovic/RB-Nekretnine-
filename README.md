@@ -81,7 +81,7 @@ replaced. `Building/REFERENCES.md` has the full reference inspection.
 | `lib/viewer/controls.ts` | Orbit controls, limits, keyboard, double-tap reset |
 | `lib/viewer/environment.ts` | Sun with fitted shadows, sky fill, reflection-only sky, fading ground shadow |
 | `lib/viewer/createViewer.ts` | Renderer, render-on-demand loop, resize, visibility, room labels, preset views, disposal |
-| `lib/apartment/` | Apartment floor plans: `spec.ts` (shared heights, layout format), `layouts/` (one per type), `apartment.ts` (generator), `kit.ts`, `palette.ts` |
+| `lib/apartment/` | Apartment floor plans: `spec.ts` (shared heights, layout format), `layouts/` (one per type, with its furniture), `apartment.ts` (generator), `furniture.ts` (furniture pieces), `kit.ts`, `palette.ts` |
 | `app/components/BuildingViewer.tsx` | Mounts the viewer; loading and error states, gesture hint. `?model=apartment-one-bed` (or `-two-bed`, `-three-bed`) shows a floor plan |
 | `public/validation/` | Downscaled reference renders for `?overlay=` |
 
@@ -119,7 +119,7 @@ only checked through the code path and a narrow desktop window), Safari and Fire
 
 ## Apartment floor plans: interactive 3D models
 
-Each residence page shows its apartment as an open-topped 3D floor plan, without furniture,
+Each residence page shows its apartment as an open-topped, furnished 3D floor plan,
 generated in code like the building. There are three layouts, one per stack of residences;
 `plan` on each residence in `website/js/data.js` picks one. All three use the building's
 renderer, lens, tone mapping, materials, lighting style, controls and framing, with the limits in
@@ -136,7 +136,23 @@ renderer, lens, tone mapping, materials, lighting style, controls and framing, w
 | A | Open kitchen and living room with bi-fold doors to a full-length balcony, bedroom, walk-in wardrobe, L-shaped bathroom, laundry and pantry cupboards, private staircase down from the entrance landing |
 | B | L-shaped master bedroom with en-suite, bedroom, bathroom, utility, hall, open kitchen, dining and living room with a fireplace, recessed balcony with a sliding door |
 | C | Central hall; master bedroom with walk-in wardrobe and en-suite, bedroom 2 with closet, bedroom 3 with wardrobe, bathroom, laundry with its own outside door, storage, coat closet, open kitchen, dining and living room, covered porch |
-| All | Walls cut at 2.6 m with a dark top (the poche of a floor plan), doors standing open with their drawn swings, timber windows and glass as on the building, oak floors, tiled bathrooms |
+| All | Walls cut at 2.6 m with a dark top (the poche of a floor plan), doors standing open with their drawn swings, timber windows and glass as on the building, oak floors, tiled bathrooms, furniture in every room |
+
+**Furnishing and colours (a suggested scheme, not part of the drawings).** The palette comes from
+the finished building (travertine, warm timber, terracotta roof tiles, bougainvillea) and its
+setting (sea, olive and lemon trees, lavender, Vietri majolica). Walls stay white; colour comes
+from one painted wall behind each bed, the kitchen fronts and splashbacks, the bathroom tiles and
+the textiles. Kitchens, sanitaryware, laundry machines and the furniture the drawings show are
+where the drawings put them; the rest is laid out to keep 0.8–1 m walkways and the door swings clear.
+
+| Type | Scheme |
+| --- | --- |
+| A "Limone" | Sage kitchen, travertine tops; terracotta and clay textiles; Positano-blue wall behind the bed; blue zellige shower and majolica floor; lemon and olive trees, lavender and a blue bistro set on the balcony |
+| B "Mare" | Cream kitchen, sea-blue zellige splashback; corner sofa facing the fireplace, TV over the mantel; sage wall and olive bed in the master bedroom, clay-pink wall in the second; sage zellige en-suite, blue zellige and majolica bathroom; lounge chairs and stone planters on the balcony |
+| C "Uliva" | Sea-blue kitchen with marble tops and a bar end; sand, blue and sage walls in the three bedrooms; terracotta zellige and majolica en-suite, blue zellige bathroom; lounge chairs, bougainvillea and a topiary on the porch |
+
+Stills of every type (3D view, plan, two close-ups and the view from the balcony or porch over a
+painted, illustrative sea backdrop) are in `Apartment renders/`.
 
 **Inferred, not drawn:** exterior wall thickness (0.25 m, thickened outwards so room sizes stay
 as drawn), all heights (slab, 2.6 m cut, doors 2.1 m, sills), finishes (Plan 5's bedroom carpet is
@@ -145,8 +161,13 @@ go down from the entrance landing to the floor below). Each layout lists them in
 
 **Code.** `lib/apartment/spec.ts` holds the shared heights and the `Layout` format: walls with
 their openings (doors with swing and hinge side, windows, glazed doors, plain holes), slabs, floor
-finishes, balconies, outdoor pads, cupboard fronts and layout-specific extras.
-`lib/apartment/layouts/` has one file per type; `apartment.ts` turns a layout into the model.
+finishes, balconies, outdoor pads, cupboard fronts, wall finishes (paint and tiles on a named
+wall face, its openings cut out), furniture and layout-specific extras.
+`lib/apartment/layouts/` has one file per type, each with its `FURNITURE` list;
+`lib/apartment/furniture.ts` builds the pieces (beds, sofas, kitchens, sanitaryware, appliances,
+rugs, plants …) from rounded boxes and turned profiles, placed with `fit(x0, x1, z0, z1, face)` in
+plan metres; `apartment.ts` turns a layout into the model. The majolica and zellige textures are
+in `lib/building/textures.ts`, the furnishing materials in `lib/apartment/palette.ts`.
 Type A's stairwell goes below the ground, so it is drawn with depth-faded surfaces and an invisible
 ground mask that shows it only through its opening; framing and shadows leave it out.
 
@@ -157,8 +178,10 @@ can open from its own view (`view` in `data.js`). Labels are HTML elements pinne
 and hidden while a wall is in front of them. When the plan is small on screen they show names only
 and rooms marked `minor` hide until you zoom in.
 
-**Measured** (Apple M4 MacBook, Chrome, DPR 2): type B 28 draw calls, ≈ 5.8k triangles, generated
-in ≈ 62 ms; types A–C all hold a steady 16.7 ms frame while the camera moves.
+**Measured** (Apple M4 MacBook, Chrome): furnished, the models have about 60 meshes (one per
+material and section) and 38k (A), 41k (B) and 65k (C) triangles, of which furniture is about
+85 %, generated in 55–90 ms. Before furnishing, type B had 28 draw calls and ≈ 5.8k triangles and
+all types held a steady 16.7 ms frame while the camera moved; frame times have not been re-measured.
 
 ## Website (`website/`)
 

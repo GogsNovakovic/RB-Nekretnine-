@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { MaterialSpec, PALETTE, TextureName } from "./palette";
-import { TexturePair, oakTexture, pavingTexture, plinthTexture, rescaled, sidingTexture, stuccoTexture, tileTexture } from "./textures";
+import { TexturePair, majolicaTexture, oakTexture, pavingTexture, plinthTexture, rescaled, sidingTexture, stuccoTexture, tileTexture, zelligeTexture } from "./textures";
 
 export type Materials = Record<string, THREE.Material>;
 
@@ -19,6 +19,8 @@ const GENERATORS: Record<TextureName, (aniso: number) => TexturePair> = {
   paving: pavingTexture,
   oak: oakTexture,
   tiles: tileTexture,
+  majolica: majolicaTexture,
+  zellige: zelligeTexture,
 };
 
 /** Build every material in `palette` (default: the building's). Shared textures are generated once per name and tile size. */

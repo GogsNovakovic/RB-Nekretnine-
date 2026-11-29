@@ -11,7 +11,7 @@
  * texture cannot be generated, the material falls back to its plain colour.
  */
 
-export type TextureName = "stucco" | "siding" | "plinth" | "paving" | "oak" | "tiles";
+export type TextureName = "stucco" | "siding" | "plinth" | "paving" | "oak" | "tiles" | "majolica" | "zellige";
 
 export interface MaterialSpec {
   color: string;

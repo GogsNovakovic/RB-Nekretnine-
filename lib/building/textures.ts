@@ -320,6 +320,136 @@ export function tileTexture(aniso: number): TexturePair {
   return { map: finish(c, 1.2, true, aniso), bump: finish(cb, 1.2, false, aniso), size: 1.2 };
 }
 
+/**
+ * Hand-painted majolica floor tiles in the Vietri manner of the Amalfi coast: 0.2 m
+ * tiles on a warm white glaze, cobalt rings with yellow centres where four tiles meet,
+ * a cobalt four-petal flower with green leaves in the middle of each tile, light grout.
+ * Full colour (use a white material). Tile 0.8 m (4 × 4 tiles).
+ */
+export function majolicaTexture(aniso: number): TexturePair {
+  const N = 512;
+  const n = 4;
+  const T = N / n;
+  const rand = mulberry32(53);
+  const [c, ctx] = makeCanvas(N, N);
+  const [cb, ctxb] = makeCanvas(N, N);
+  const cobalt = "#2c5592";
+  const yellow = "#e3b13d";
+  const green = "#4f8458";
+  // glaze, a little uneven from tile to tile
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const t = 236 + (rand() - 0.5) * 8;
+      ctx.fillStyle = `rgb(${t + 6},${t},${t - 14})`;
+      ctx.fillRect(i * T, j * T, T, T);
+    }
+  }
+  const circle = (x: number, y: number, r: number, fill: string) => {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+  };
+  const ellipse = (x: number, y: number, rx: number, ry: number, rot: number, fill: string) => {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+  };
+  // rings where four tiles meet (drawn on every lattice point, so the tile wraps)
+  for (let j = 0; j <= n; j++) {
+    for (let i = 0; i <= n; i++) {
+      circle(i * T, j * T, T * 0.3, cobalt);
+      circle(i * T, j * T, T * 0.21, yellow);
+      circle(i * T, j * T, T * 0.07, cobalt);
+    }
+  }
+  // flower in the middle of each tile: cobalt petals on the diagonals, green leaves on the axes
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const x = i * T + T / 2;
+      const y = j * T + T / 2;
+      for (let k = 0; k < 4; k++) {
+        const a = Math.PI / 4 + (k * Math.PI) / 2;
+        ellipse(x + Math.cos(a) * T * 0.15, y + Math.sin(a) * T * 0.15, T * 0.14, T * 0.065, a, cobalt);
+        const b = (k * Math.PI) / 2;
+        ellipse(x + Math.cos(b) * T * 0.2, y + Math.sin(b) * T * 0.2, T * 0.085, T * 0.035, b, green);
+      }
+      circle(x, y, T * 0.075, yellow);
+      circle(x, y, T * 0.03, cobalt);
+    }
+  }
+  // hand-painted look: speckle; grout lines
+  const img = ctx.getImageData(0, 0, N, N);
+  for (let i = 0; i < N * N; i++) {
+    const v = (rand() - 0.5) * 10;
+    img.data[i * 4] += v;
+    img.data[i * 4 + 1] += v;
+    img.data[i * 4 + 2] += v;
+  }
+  ctx.putImageData(img, 0, 0);
+  ctx.fillStyle = "#cdc6b8";
+  ctxb.fillStyle = "#b4b4b4";
+  ctxb.fillRect(0, 0, N, N);
+  for (let k = 0; k < n; k++) {
+    ctx.fillRect(k * T - 1, 0, 2, N);
+    ctx.fillRect(0, k * T - 1, N, 2);
+  }
+  ctx.fillRect(N - 1, 0, 1, N);
+  ctx.fillRect(0, N - 1, N, 1);
+  ctxb.fillStyle = "#1e1e1e";
+  for (let k = 0; k <= n; k++) {
+    ctxb.fillRect(k * T - 1.5, 0, 3, N);
+    ctxb.fillRect(0, k * T - 1.5, N, 3);
+  }
+  return { map: finish(c, 0.8, true, aniso), bump: finish(cb, 0.8, false, aniso), size: 0.8 };
+}
+
+/**
+ * Hand-glazed zellige wall tiles, 0.1 × 0.1 m: every tile a slightly different tone
+ * with glaze pooled towards one edge, narrow light grout. Near-white albedo, tinted by
+ * the material colour (white, sea blue, sage, clay). Tile 0.8 m (8 × 8 tiles).
+ */
+export function zelligeTexture(aniso: number): TexturePair {
+  const N = 512;
+  const n = 8;
+  const T = N / n;
+  const rand = mulberry32(61);
+  const [c, ctx] = makeCanvas(N, N);
+  const [cb, ctxb] = makeCanvas(N, N);
+  ctx.fillStyle = "#cfcac2";
+  ctx.fillRect(0, 0, N, N);
+  ctxb.fillStyle = "#202020";
+  ctxb.fillRect(0, 0, N, N);
+  const g = 1.5;
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const t = Math.min(255, 214 + rand() * 36);
+      const lo = Math.max(0, t - 18 - rand() * 14);
+      const a = rand() * Math.PI * 2;
+      const x = i * T;
+      const y = j * T;
+      const gr = ctx.createLinearGradient(x + T / 2 - (Math.cos(a) * T) / 2, y + T / 2 - (Math.sin(a) * T) / 2, x + T / 2 + (Math.cos(a) * T) / 2, y + T / 2 + (Math.sin(a) * T) / 2);
+      gr.addColorStop(0, `rgb(${t},${t},${t})`);
+      gr.addColorStop(1, `rgb(${lo},${lo},${lo})`);
+      ctx.fillStyle = gr;
+      ctx.fillRect(x + g, y + g, T - 2 * g, T - 2 * g);
+      const b = 150 + rand() * 60;
+      ctxb.fillStyle = `rgb(${b},${b},${b})`;
+      ctxb.fillRect(x + g, y + g, T - 2 * g, T - 2 * g);
+    }
+  }
+  const img = ctx.getImageData(0, 0, N, N);
+  for (let i = 0; i < N * N; i++) {
+    const v = (rand() - 0.5) * 6;
+    img.data[i * 4] += v;
+    img.data[i * 4 + 1] += v;
+    img.data[i * 4 + 2] += v;
+  }
+  ctx.putImageData(img, 0, 0);
+  return { map: finish(c, 0.8, true, aniso), bump: finish(cb, 0.8, false, aniso), size: 0.8 };
+}
+
 /** Return a clone of a tiling texture with a different real-world tile size. */
 export function rescaled(t: THREE.Texture, size: number, sizeV = size): THREE.Texture {
   const c = t.clone();

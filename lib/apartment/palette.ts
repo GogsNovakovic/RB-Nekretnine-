@@ -39,4 +39,68 @@ export const APARTMENT_PALETTE: Record<string, MaterialSpec> = {
   steel: PALETTE.steel,
   glass: PALETTE.glass,
   railGlass: PALETTE.railGlass,
+
+  /*
+   * FURNISHING (lib/apartment/furniture.ts). A Mediterranean scheme taken from the
+   * finished building (travertine, warm timber, terracotta roof tiles, bougainvillea)
+   * and its setting (sea, olive and lemon trees, lavender, Vietri majolica). Walls stay
+   * white; colour comes from one painted wall per bedroom, tiles and textiles.
+   */
+
+  /* painted feature walls: limewash, the same stucco grain as the walls */
+  paintBlue: { color: "#93afc3", roughness: 0.95, texture: "stucco", bumpScale: 0.25 }, // Positano blue
+  paintSage: { color: "#b6bba1", roughness: 0.95, texture: "stucco", bumpScale: 0.25 }, // olive-leaf sage
+  paintClay: { color: "#d8a58c", roughness: 0.95, texture: "stucco", bumpScale: 0.25 }, // terracotta pink
+  paintSand: { color: "#e4cfa4", roughness: 0.95, texture: "stucco", bumpScale: 0.25 }, // warm ochre sand
+
+  /* wall and floor tiles */
+  zelligeWhite: { color: "#f6f3ec", roughness: 0.2, texture: "zellige", tile: 0.8, bumpScale: 0.35 },
+  zelligeBlue: { color: "#5a8ab0", roughness: 0.2, texture: "zellige", tile: 0.8, bumpScale: 0.35 },
+  zelligeSage: { color: "#a9b8a0", roughness: 0.2, texture: "zellige", tile: 0.8, bumpScale: 0.35 },
+  zelligeClay: { color: "#d29674", roughness: 0.22, texture: "zellige", tile: 0.8, bumpScale: 0.35 },
+  majolica: { color: "#ffffff", roughness: 0.32, texture: "majolica", bumpScale: 0.3 }, // Vietri floor tiles
+
+  /* textiles */
+  linen: { color: "#e2d9c8", roughness: 0.96 }, // natural linen upholstery
+  linenWhite: { color: "#f3f0e9", roughness: 0.95 }, // bedding
+  oatmeal: { color: "#cdbda2", roughness: 0.97 }, // headboards, throws, jute
+  seaBlue: { color: "#31658a", roughness: 0.92 },
+  azure: { color: "#9dbfd6", roughness: 0.92 },
+  terracotta: { color: "#b9613d", roughness: 0.92 },
+  clay: { color: "#d39a7c", roughness: 0.94 },
+  olive: { color: "#7a8150", roughness: 0.92 },
+  sage: { color: "#a7ae92", roughness: 0.94 },
+  ochre: { color: "#cc9640", roughness: 0.92 },
+  bougainvillea: { color: "#a93370", roughness: 0.9 },
+
+  /* timber, cane, stone and ceramics */
+  oakFurniture: { color: "#b98c5c", roughness: 0.58 },
+  walnut: { color: "#6e4931", roughness: 0.52 }, // as the building's timber cladding
+  rattan: { color: "#c9a26a", roughness: 0.85 },
+  bark: { color: "#5f4c3c", roughness: 1 },
+  travertine: { color: "#dccdb3", roughness: 0.5, texture: "stucco", tile: 1.2, bumpScale: 0.2 }, // as the building's stone
+  marble: { color: "#eeebe5", roughness: 0.22 },
+  ceramic: { color: "#f7f6f2", roughness: 0.12 }, // sanitaryware, tableware
+  potTerracotta: { color: "#b4623c", roughness: 0.9 },
+  stonePlanter: { color: "#cbc3b3", roughness: 0.9, texture: "stucco", tile: 1, bumpScale: 0.4 }, // as the planters on the building's balconies
+  soil: { color: "#3a2e25", roughness: 1 },
+
+  /* kitchen fronts */
+  cabSage: { color: "#a2ab8e", roughness: 0.6 },
+  cabBlue: { color: "#41688a", roughness: 0.55 },
+  cabCream: { color: "#ece6da", roughness: 0.55 },
+
+  /* metal, glass, appliances */
+  brass: { color: "#bf9a5f", roughness: 0.3, metalness: 0.85 }, // handles, taps, lamps: the brand's gold
+  blackMetal: { color: "#2e2e30", roughness: 0.5, metalness: 0.45 },
+  bistroBlue: { color: "#2f5f86", roughness: 0.42, metalness: 0.35 }, // painted metal outdoor furniture
+  screen: { color: "#131416", roughness: 0.16, metalness: 0.3 }, // TV, oven door, hob
+  mirror: { color: "#e3e9ec", roughness: 0.04, metalness: 1 },
+  appliance: { color: "#f1f1ef", roughness: 0.38 },
+
+  /* plants */
+  leaf: { color: "#4e6c37", roughness: 0.85 },
+  oliveLeaf: { color: "#7f8b66", roughness: 0.9 },
+  lavender: { color: "#8b7cb6", roughness: 0.9 },
+  lemon: { color: "#e8c33b", roughness: 0.55 },
 };

@@ -12,8 +12,9 @@
  */
 import type { Ctx } from "../../building/components";
 import { tube } from "../../building/geom";
+import { Item, fit, paint, place, splash, tiles } from "../furniture";
 import { ALONG_X, fadedBox, groundMask } from "../kit";
-import { EXT, FLOOR_Y, Layout, Opening, STOREY } from "../spec";
+import { DECK_DROP, EXT, FLOOR_Y, Layout, Opening, STOREY } from "../spec";
 
 const IN = { left: 0, right: 7.061, rear: 0, front: 7.074 };
 const OUT = { left: IN.left - EXT, right: IN.right + EXT, rear: IN.rear - EXT, front: IN.front + EXT };
@@ -52,6 +53,81 @@ function staircase(ctx: Ctx): void {
     bins.addObject(groundMask({ x0: S.x0, x1: S.x1, z0: S.zEnd, z1: S.zTop }));
   });
 }
+
+/** Balcony furniture stands on the deck. */
+const DECK = -DECK_DROP;
+
+/**
+ * Furnishing, "Limone": sage kitchen with travertine tops, terracotta and clay
+ * textiles in the living room, a Positano-blue wall behind the bed, a blue zellige
+ * shower and Vietri majolica floor in the bathroom; lemon and olive trees, lavender
+ * and a blue bistro set on the balcony.
+ *
+ * Kitchen, island, dining table, sofa, bed, desk, bathroom fittings and laundry
+ * machines are where Plan 4 draws them; the island is a peninsula against the pantry
+ * (as drawn), so the kitchen is a U. Everything else is placed to keep 0.8–1 m
+ * walkways and clear of the door swings.
+ */
+const FURNITURE: Item[] = [
+  /* kitchen: U-shaped, as drawn */
+  { kind: "tall", fridge: true, front: "cabSage", ...fit(0, 0.65, 0, 0.62, "+z") },
+  { kind: "counter", front: "cabSage", top: "travertine", hob: 1.735, oven: true, ...fit(0.65, 3.034, 0, 0.62, "+z") },
+  { kind: "counter", front: "cabSage", top: "travertine", ...fit(2.43, 3.034, 0.62, 1.533, "-x") },
+  { kind: "counter", front: "cabSage", top: "travertine", sink: 1.785, overhang: 0.25, ...fit(0.76, 2.303, 1.51, 2.36, "-z") },
+  { kind: "hood", key: "wall", ...fit(1.405, 2.065, 0, 0.5, "+z") },
+  { kind: "shelves", wood: "oakFurniture", levels: [1.45, 1.85], ...fit(0.7, 1.36, 0, 0.26, "+z") },
+  { kind: "shelves", wood: "oakFurniture", levels: [1.45, 1.85], ...fit(2.11, 3.0, 0, 0.26, "+z") },
+  { kind: "bowl", ...place(2.72, 1.0, 0.3, 0.3, -90, 0.9) },
+  { kind: "chair", stool: true, seat: "rattan", frame: "walnut", ...place(1.2, 2.58, 0.38, 0.38, 180) },
+  { kind: "chair", stool: true, seat: "rattan", frame: "walnut", ...place(1.85, 2.58, 0.38, 0.38, 180) },
+
+  /* dining: the small table against the bedroom wall, as drawn */
+  { kind: "table", top: "oakFurniture", legs: "oakFurniture", decor: "lemons", ...fit(2.32, 2.98, 3.78, 4.57, "-x") },
+  { kind: "chair", seat: "rattan", frame: "walnut", ...place(2.65, 3.5, 0.44, 0.46, 0) },
+  { kind: "chair", seat: "rattan", frame: "walnut", ...place(2.65, 4.85, 0.44, 0.46, 180) },
+
+  /* living: sofa on the front wall (as drawn), armchair by the side window, the balcony doors kept clear */
+  { kind: "rug", key: "oatmeal", border: "terracotta", ...fit(0.35, 2.6, 4.72, 6.45, "+z") },
+  { kind: "sofa", fabric: "linen", cushions: ["terracotta", "clay", "ochre"], ...fit(0.55, 2.45, 6.14, 7.04, "-z") },
+  { kind: "table", round: true, h: 0.4, top: "travertine", legs: "travertine", decor: "books", ...fit(1.14, 1.86, 4.96, 5.68, "+z") },
+  { kind: "armchair", frame: "rattan", cushion: "seaBlue", ...fit(0.06, 0.8, 4.95, 5.7, "+x") },
+  { kind: "floorLamp", shade: "linen", ...place(0.3, 6.62, 0.42, 0.42) },
+  { kind: "plant", type: "leafy", pot: "potTerracotta", h: 1.5, ...place(0.3, 4.62, 0.4, 0.4) },
+  { kind: "art", frame: "walnut", h: 0.62, bands: ["azure", "seaBlue", "oatmeal"], sun: "ochre", ...fit(2.999, 3.034, 5.1, 5.9, "-x", 1.25) },
+  { kind: "rug", key: "oatmeal", ...fit(5.2, 5.9, 6.15, 6.9, "+x") }, // door mat
+
+  /* bedroom: king bed on the blue wall, desk against the stair wall, as drawn */
+  { kind: "rug", key: "linen", border: "seaBlue", ...fit(3.4, 5.62, 1.05, 2.8, "+z") },
+  { kind: "bed", frame: "linen", headboard: "oatmeal", duvet: "linenWhite", throw: "terracotta", cushions: "seaBlue", ...fit(3.61, 5.41, 0.006, 2.1, "+z") },
+  { kind: "nightstand", wood: "oakFurniture", lamp: "linen", books: ["seaBlue", "oatmeal"], ...fit(3.16, 3.58, 0.02, 0.44, "+z") },
+  { kind: "nightstand", wood: "oakFurniture", lamp: "linen", ...fit(5.44, 5.86, 0.02, 0.44, "+z") },
+  { kind: "desk", wood: "oakFurniture", lamp: "linen", ...fit(6.0, 7.04, 1.98, 2.47, "-z") },
+  { kind: "chair", seat: "rattan", frame: "walnut", ...place(6.5, 1.75, 0.44, 0.46, 0) },
+  { kind: "art", frame: "oakFurniture", h: 0.5, bands: ["clay", "oatmeal"], sun: "terracotta", ...fit(6.2, 6.9, 2.456, 2.491, "-z", 1.3) },
+  { kind: "plant", type: "leafy", pot: "potTerracotta", h: 1.25, ...place(6.78, 0.24, 0.36, 0.36) },
+
+  /* walk-in wardrobe: open rails (drawn) */
+  { kind: "rail", clothes: ["linenWhite", "seaBlue", "oatmeal", "terracotta", "azure", "olive", "linen"], ...fit(3.16, 4.34, 4.45, 5.0, "-z") },
+  { kind: "rail", clothes: ["linen", "clay", "linenWhite", "seaBlue", "oatmeal"], ...fit(3.16, 3.66, 3.49, 4.4, "+x") },
+
+  /* laundry cupboard: washer and dryer behind the doors (drawn) */
+  { kind: "washer", ...fit(3.3, 3.9, 5.18, 5.78, "+z") },
+  { kind: "washer", ...fit(3.98, 4.58, 5.18, 5.78, "+z") },
+
+  /* bathroom: shower, WC and basin as drawn */
+  { kind: "shower", glass: ["left"], ...fit(4.466, 5.02, 3.478, 4.22, "+x") },
+  { kind: "toilet", ...fit(4.466, 5.09, 4.36, 4.76, "+x") },
+  { kind: "vanity", front: "walnut", top: "travertine", mirror: "round", ...fit(5.05, 5.9, 5.34, 5.836, "-z") },
+  { kind: "towelRail", towel: "terracotta", ...fit(4.955, 5.035, 5.12, 5.55, "+x") },
+
+  /* balcony */
+  { kind: "plant", type: "lemon", pot: "potTerracotta", h: 1.55, ...fit(-0.95, -0.35, -0.15, 0.45, "+x", DECK) },
+  { kind: "plant", type: "lavender", pot: "potTerracotta", h: 0.45, potH: 0.3, ...fit(-1.01, -0.76, 0.75, 2.35, "+x", DECK) },
+  { kind: "table", round: true, top: "bistroBlue", legs: "bistroBlue", decor: "lemons", ...fit(-0.95, -0.35, 5.25, 5.85, "+x", DECK) },
+  { kind: "chair", seat: "rattan", frame: "bistroBlue", ...place(-0.65, 4.86, 0.44, 0.46, 0, DECK) },
+  { kind: "chair", seat: "rattan", frame: "bistroBlue", ...place(-0.65, 6.24, 0.44, 0.46, 180, DECK) },
+  { kind: "plant", type: "olive", pot: "potTerracotta", h: 1.75, ...fit(-0.95, -0.4, 6.72, 7.27, "+x", DECK) },
+];
 
 export const ONE_BED: Layout = {
   id: "one-bed",
@@ -132,8 +208,8 @@ export const ONE_BED: Layout = {
     { key: "oak", x0: 3.151, x1: 4.949, z0: 5.011, z1: 5.991 }, // laundry cupboard
     { key: "oak", x0: 3.034, x1: STAIR.x0, z0: 5.991, z1: IN.front }, // living, under the entrance door
     { key: "oak", x0: STAIR.x0, x1: IN.right, z0: STAIR.zTop, z1: IN.front }, // landing
-    { key: "tiles", x0: 4.466, x1: 5.936, z0: 3.478, z1: 5.011 }, // bathroom
-    { key: "tiles", x0: 4.949, x1: 5.936, z0: 5.011, z1: 5.836 },
+    { key: "majolica", x0: 4.466, x1: 5.936, z0: 3.478, z1: 5.011 }, // bathroom
+    { key: "majolica", x0: 4.949, x1: 5.936, z0: 5.011, z1: 5.836 },
   ],
 
   balconies: [
@@ -153,6 +229,23 @@ export const ONE_BED: Layout = {
     { x0: 3.231, x1: 4.744, z0: 5.951, z1: 5.991 }, // laundry cupboard doors
   ],
 
+  finishes: [
+    paint("Rear", 1, 3.151, IN.right, "paintBlue"), // behind the bed
+    splash("Rear", 1, 0.65, 3.034, "zelligeWhite"),
+    splash("Kitchen|Bedroom+Wardrobe", -1, 0, 1.533, "zelligeWhite"),
+    // bathroom: blue zellige round the shower, white wainscot elsewhere
+    tiles("Bedroom|Wardrobe+Bathroom", 1, 4.466, 5.02, "zelligeBlue", 2.1),
+    tiles("Wardrobe|Bathroom", 1, 3.478, 4.22, "zelligeBlue", 2.1),
+    tiles("Bedroom|Wardrobe+Bathroom", 1, 5.02, 5.936, "zelligeWhite"),
+    tiles("Wardrobe|Bathroom", 1, 4.22, 5.011, "zelligeWhite"),
+    tiles("Wardrobe|Laundry", -1, 4.466, 4.949, "zelligeWhite"),
+    tiles("Laundry|Bathroom", 1, 5.122, 5.836, "zelligeWhite"),
+    tiles("Bathroom|Living", -1, 4.949, 5.936, "zelligeWhite"),
+    tiles("Stair|Rooms", -1, 3.478, 5.836, "zelligeWhite"),
+  ],
+
+  furniture: FURNITURE,
+
   extras: staircase,
 
   evidence: {
@@ -162,7 +255,9 @@ export const ONE_BED: Layout = {
     Balcony: { status: "observed", note: "Full-length balcony from Plan 4; glass railing follows the building" },
     Stairwell: { status: "inferred", note: "Plan 4 shows the stair but not its direction; it is taken to go down from the entrance landing to the floor below" },
     Fronts: { status: "observed", note: "Pantry and laundry cupboard doors drawn closed on Plan 4" },
-    Floors: { status: "inferred", note: "Oak, tiles in the bathroom" },
+    Floors: { status: "inferred", note: "Oak; Vietri majolica tiles in the bathroom" },
+    Finishes: { status: "inferred", note: "Suggested scheme: painted wall behind the bed, zellige splashback and bathroom tiles" },
+    Furniture: { status: "inferred", note: "Kitchen, island, dining table, sofa, bed, desk, bathroom fittings and laundry machines where Plan 4 draws them; the rest is a suggested layout" },
   },
 };
 

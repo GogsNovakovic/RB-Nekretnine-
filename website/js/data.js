@@ -75,7 +75,7 @@ window.SITE_DATA = {
     /* Opening view ("start", "plan" or { azimuth, elevation }; a type's own `view` wins), share of
        the stage the plan fills and a small upward shift that keeps it clear of the toolbar. */
     viewer: { view: "start", fitMargin: 0.86, viewShift: [0, -0.04] },
-    note: "Indicative floor plan. Room sizes and finishes can vary between residences of the same type; our sales team will send you the final plan of the residence you are interested in.",
+    note: "Indicative floor plan. The furniture and colours show one suggested way to furnish it, and room sizes and finishes can vary between residences of the same type; our sales team will send you the final plan of the residence you are interested in.",
     types: {
       A: {
         name: "Type A",

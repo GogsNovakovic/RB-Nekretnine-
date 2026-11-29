@@ -1,7 +1,7 @@
 /**
  * Apartment floor plans: shared heights and thicknesses, and the data format each
  * layout in lib/apartment/layouts/ is written in. The generator (apartment.ts) turns
- * a Layout into an open-topped 3D floor plan without furniture.
+ * a Layout into an open-topped, furnished 3D floor plan.
  *
  * COORDINATES
  * -----------
@@ -12,9 +12,13 @@
  *
  * None of the drawings gives a height, a wall build-up or a finish, so everything in
  * this file is an ESTIMATE, the same for all layouts.
+ *
+ * Furniture and finishes (painted feature walls, wall tiles) are a suggested
+ * scheme, not part of the drawings: see furniture.ts and each layout's `furniture`.
  */
 import type * as THREE from "three";
 import type { Ctx } from "../building/components";
+import type { Item } from "./furniture";
 
 /** Exterior wall thickness. The drawings show schematic 0.12–0.17 m walls; they are thickened outwards so room sizes stay as drawn. */
 export const EXT = 0.25;
@@ -30,6 +34,8 @@ export const CAP_T = 0.012;
 export const DOOR_H = 2.1;
 export const GLAZED_DOOR_H = 2.25;
 export const WINDOW = { sill: 0.9, head: 2.25 };
+/** The balcony deck sits this far below the finished floor (furniture on it: y = −DECK_DROP). */
+export const DECK_DROP = 0.012;
 /** Balcony railing height above the deck. */
 export const RAIL_TOP = 1.06;
 /** How far door leaves stand open (degrees). */
@@ -86,6 +92,26 @@ export interface PadSpec extends Rect {
   top: number;
 }
 
+/**
+ * A finish on one face of a named wall: a painted feature wall or wall tiles, a few
+ * millimetres proud of the face. `side` +1 is the face at the wall's larger across
+ * coordinate (its +x face for a wall along z, its +z face for a wall along x). It runs
+ * a0..a1 along the wall and v0..v1 above the finished floor (default: floor to the cut
+ * height); the wall's openings are cut out of it.
+ */
+export interface Finish {
+  wall: string;
+  side: 1 | -1;
+  key: string;
+  a0: number;
+  a1: number;
+  v0?: number;
+  v1?: number;
+}
+
+/** Thickness of a finish layer (paint and plaster, or tiles on adhesive). */
+export const FINISH_T = 0.006;
+
 export interface Evidence {
   status: "observed" | "inferred";
   note: string;
@@ -105,6 +131,10 @@ export interface Layout {
   pads?: PadSpec[];
   /** Closed cupboard and wardrobe fronts, floor to door height. */
   fronts?: Rect[];
+  /** Painted feature walls and wall tiles. */
+  finishes?: Finish[];
+  /** Loose and fitted furniture, sanitaryware, appliances, rugs and plants (furniture.ts). */
+  furniture?: Item[];
   /** Anything specific to one layout (fireplace, staircase), built in its own scene section. */
   extras?: (ctx: Ctx, occluders: THREE.Box3[]) => void;
   /** Evidence register, as for the building: what was drawn and what was assumed. Keys are scene section names. */

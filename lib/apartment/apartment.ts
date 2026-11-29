@@ -2,9 +2,10 @@ import * as THREE from "three";
 import { Ctx, glassBalustrade, glazedOpening } from "../building/components";
 import { Bins, Frame, Rect as UVRect, box, mulberry32, tube, wallWithHoles } from "../building/geom";
 import { Materials, noShadowKeys } from "../building/materials";
+import { furnish } from "./furniture";
 import { ALONG_X, ALONG_Z, V, planBox } from "./kit";
 import { APARTMENT_PALETTE } from "./palette";
-import { CAP_T, DOOR_H, DOOR_OPEN, FLOOR_Y, GLAZED_DOOR_H, Layout, Opening, RAIL_TOP, Rect, SLAB_TOP, TOP, WINDOW, WallSpec } from "./spec";
+import { CAP_T, DECK_DROP, DOOR_H, DOOR_OPEN, FINISH_T, FLOOR_Y, Finish, GLAZED_DOOR_H, Layout, Opening, RAIL_TOP, Rect, SLAB_TOP, TOP, WINDOW, WallSpec } from "./spec";
 
 const LINING = 0.02;
 const LINING_PROUD = 0.008;
@@ -45,6 +46,25 @@ function wall(bins: Bins, w: WallSpec, occluders: THREE.Box3[]): void {
   wallWithHoles(bins, "wall", wf.f, { u0: wf.u0, u1: wf.u1, v0: SLAB_TOP, v1: TOP }, wf.w0, wf.w1, holes);
   box(bins, "wallCap", wf.f, wf.u0, wf.u1, TOP, TOP + CAP_T, wf.w0, wf.w1);
   occluders.push(new THREE.Box3(V(w.x0, SLAB_TOP, w.z0), V(w.x1, TOP + CAP_T, w.z1)));
+}
+
+/** Paint or tiles on one face of a named wall, a few millimetres proud, with the wall's openings cut out. */
+function finish(bins: Bins, walls: Map<string, WallSpec>, f: Finish): void {
+  const w = walls.get(f.wall);
+  if (!w) throw new Error(`Finish on unknown wall "${f.wall}"`);
+  const wf = wallFrame(w);
+  const ua = wf.u(f.a0);
+  const ub = wf.u(f.a1);
+  const v0 = FLOOR_Y + (f.v0 ?? 0);
+  const v1 = Math.min(TOP, FLOOR_Y + (f.v1 ?? TOP - FLOOR_Y));
+  const holes: UVRect[] = (w.openings ?? []).map((o) => {
+    const h = holeOf(o);
+    const a = wf.u(h.a0);
+    const b = wf.u(h.a1);
+    return { u0: Math.min(a, b), u1: Math.max(a, b), v0: h.v0 === 0 ? v0 - 0.001 : FLOOR_Y + h.v0, v1: FLOOR_Y + h.v1 };
+  });
+  const [w0, w1] = f.side > 0 ? [wf.w1, wf.w1 + FINISH_T] : [wf.w0 - FINISH_T, wf.w0];
+  wallWithHoles(bins, f.key, wf.f, { u0: Math.min(ua, ub), u1: Math.max(ua, ub), v0, v1 }, w0, w1, holes);
 }
 
 /** Façade frame on the outer face of an exterior wall: u along the wall, w outwards (as glazedOpening expects), and the map to u. */
@@ -170,18 +190,20 @@ export interface ApartmentModel {
 }
 
 /**
- * Generate one layout as an open-topped floor plan: no furniture, no ceiling.
+ * Generate one layout as an open-topped, furnished floor plan (no ceiling).
  *
  * Scene graph (each leaf group holds one merged mesh per material):
  *   Apartment
  *   ├─ Slab
- *   ├─ Floors      oak, tiles; oak and slate thresholds through the door openings
+ *   ├─ Floors      oak, tiles, majolica; oak and slate thresholds through the door openings
  *   ├─ Walls       Exterior · Interior (white walls, dark cut tops)
+ *   ├─ Finishes    painted feature walls, wall tiles, kitchen splashbacks
  *   ├─ Windows     windows and glazed doors
  *   ├─ Doors       linings, open leaves, handles
  *   ├─ Fronts      closed cupboard and wardrobe fronts
  *   ├─ Balcony     pavers and glass railing
  *   ├─ Outside     porch and door-step slabs on the ground
+ *   ├─ Furniture   furniture, kitchen, sanitaryware, appliances, rugs, plants (one mesh per material)
  *   └─ …           layout extras (Fireplace, Stairwell)
  * The group's local coordinates are the layout's plan metres.
  */
@@ -198,6 +220,10 @@ export function buildApartment(layout: Layout, materials: Materials): ApartmentM
   });
   bins.section("Walls/Exterior", () => layout.exterior.forEach((w) => wall(bins, w, occluders)));
   bins.section("Walls/Interior", () => layout.interior.forEach((w) => wall(bins, w, occluders)));
+  if (layout.finishes?.length) {
+    const byName = new Map([...layout.exterior, ...layout.interior].map((w) => [w.name, w]));
+    bins.section("Finishes", () => layout.finishes!.forEach((f) => finish(bins, byName, f)));
+  }
   bins.section("Windows", () => layout.exterior.forEach((w) => glazing(ctx, w)));
   bins.section("Doors", () => {
     layout.exterior.forEach((w) => doors(bins, w, true));
@@ -210,7 +236,7 @@ export function buildApartment(layout: Layout, materials: Materials): ApartmentM
   }
   if (layout.balconies?.length) {
     bins.section("Balcony", () => {
-      const deck = FLOOR_Y - 0.012;
+      const deck = FLOOR_Y - DECK_DROP;
       for (const b of layout.balconies!) {
         planBox(bins, "paving", b.deck.x0, b.deck.x1, SLAB_TOP, deck, b.deck.z0, b.deck.z1);
         // railing: walking along it, the outside is on the right; stanchions stay on the inside
@@ -225,6 +251,7 @@ export function buildApartment(layout: Layout, materials: Materials): ApartmentM
     });
   }
   layout.extras?.(ctx, occluders);
+  if (layout.furniture?.length) bins.section("Furniture", () => furnish(ctx, layout.furniture!));
 
   const group = bins.build("Apartment", materials, noShadowKeys(APARTMENT_PALETTE));
   group.traverse((o) => {

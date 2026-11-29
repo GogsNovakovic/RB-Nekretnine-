@@ -9,7 +9,8 @@
     "build:viewer": "node scripts/build-viewer.mjs",
     "dev:viewer": "next dev -p 3002",
     "start:viewer": "next start -p 3002",
-    "lint": "eslint"
+    "lint": "eslint",
+    "render:stills": "node scripts/renders/serve.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
