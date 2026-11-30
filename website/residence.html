@@ -44,6 +44,10 @@
   <symbol id="i-plan" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 11h7M11 4v4M11 11v3M15 13v7M15 13h5"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10.2 8.6v6.8l5.4-3.4z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="17" rx="5"/><path d="M12 7.5v3"/></symbol>
+  <symbol id="i-swipe" viewBox="0 0 24 24"><path d="M9.5 13.5V6a1.5 1.5 0 0 1 3 0v5l4.2.9a2 2 0 0 1 1.6 2.2l-.6 4.4a2 2 0 0 1-2 1.7h-4.4a2 2 0 0 1-1.6-.8L6.4 15.6a1.4 1.4 0 0 1 2-2z"/></symbol>
   <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4h4"/></symbol>
   <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h7.5L20 12.5 12.5 20 4 11.5z"/><circle cx="8.5" cy="8.5" r="1.4"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
@@ -94,6 +98,7 @@
         <div class="unit__backdrop" aria-hidden="true"></div>
         <div class="unit__viewer" id="unit-viewer"></div>
         <p class="unit__caption" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg>3D floor plan<span class="unit__caption-type"> · <span data-u="planName"></span></span></p>
+        <button class="btn btn--gold btn--sm unit__tour" type="button" aria-haspopup="dialog" aria-controls="tour" hidden><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span data-u="tourLabel">3D Apartment Tour</span></button>
         <p class="unit__status" role="status"></p>
         <p class="unit__hint" aria-hidden="true"><span class="unit__hint-fine">Drag to rotate · <span data-u="zoomKey">Ctrl</span> + scroll to zoom · Right-drag to pan</span><span class="unit__hint-touch">Drag to rotate · Pinch to zoom · Two fingers to pan</span></p>
         <p class="unit__wheel" aria-hidden="true">Hold <span data-u="zoomKey">Ctrl</span> and scroll to zoom</p>
@@ -220,6 +225,28 @@
     </div>
   </section>
 </main>
+
+<!-- "3D Apartment Tour": the type's room-tour video, moved through with the scroll wheel or a swipe (residence.js → initTour) -->
+<dialog class="tour" id="tour" aria-labelledby="tour-title" aria-describedby="tour-help">
+  <div class="tour__frame">
+    <div class="tour__bar">
+      <h2 class="tour__title" id="tour-title"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span data-u="tourLabel">3D Apartment Tour</span><span class="tour__type"> · <span data-u="planName"></span></span></h2>
+      <button class="tour__close" type="button" aria-label="Close the tour" title="Close (Esc)"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="tour__stage">
+      <video class="tour__video" muted playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
+      <div class="tour__loading" role="status">
+        <p class="tour__loading-text">Loading the tour</p>
+        <span class="tour__meter" aria-hidden="true"><span class="tour__meter-fill"></span></span>
+      </div>
+      <p class="tour__hint" aria-hidden="true"><svg class="icon tour__hint-icon" aria-hidden="true"><use href="#i-mouse"/></svg><span class="tour__hint-text"></span></p>
+    </div>
+    <div class="tour__foot">
+      <input class="tour__range" type="range" min="0" max="1000" step="1" value="0" aria-label="Position in the tour" disabled>
+      <p class="tour__keys" id="tour-help"></p>
+    </div>
+  </div>
+</dialog>
 
 <footer class="site-footer">
   <div class="container">

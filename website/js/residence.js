@@ -50,6 +50,7 @@
 
   renderUnit();
   initViewer();
+  initTour();
   renderRooms();
   renderLocator();
   renderMore();
@@ -261,6 +262,253 @@
       clearTimeout(tipTimer);
       tipTimer = setTimeout(function () { wheelTip.classList.remove("is-shown"); }, 1400);
     }, { capture: true, passive: true });
+  }
+
+  /* ====================================================== 3D apartment tour */
+  /* The type's room-tour video in a pop-up. It never plays by itself: the scroll wheel, a swipe, the
+     arrow keys or the slider move it forward and back, so the visitor sets the pace. The file is
+     downloaded whole before the first move (seeking inside a half-loaded file stalls), and the shown
+     time eases towards the target so the picture glides instead of jumping a frame at a time. */
+  function initTour() {
+    var T = FP.tour || {};
+    var src = plan && plan.tour;
+    var btn = $(".unit__tour");
+    var dlg = $("#tour");
+    if (!src || !src.video || !btn || !dlg) return;
+
+    var video = $(".tour__video", dlg);
+    var loading = $(".tour__loading", dlg);
+    var loadingText = $(".tour__loading-text", dlg);
+    var meter = $(".tour__meter-fill", dlg);
+    var hint = $(".tour__hint", dlg);
+    var range = $(".tour__range", dlg);
+    var FPS = 30;
+    var upIsForward = T.forward !== "down";
+    var perPx = 0; // seconds of tour per pixel of scrolling, known once the video's length is
+    var coarse = RB.mq("(pointer: coarse)").matches;
+
+    (U.tourLabel || []).forEach(function (el) { if (T.label) el.textContent = T.label; });
+    btn.hidden = false;
+
+    // the words follow the direction setting; a swipe down is what scrolls a touch page up
+    var fwd = upIsForward ? "up" : "down";
+    var back = upIsForward ? "down" : "up";
+    // the second half drops out on narrow screens; the line under the slider says it too
+    $(".tour__hint-text", dlg).innerHTML = (coarse
+      ? "Swipe " + back + " to walk through<span class=\"tour__hint-more\">, " + fwd + " to go back</span>"
+      : "Scroll " + fwd + " to walk through<span class=\"tour__hint-more\">, " + back + " to go back</span>");
+    if (coarse) $(".tour__hint-icon use", dlg).setAttribute("href", "#i-swipe");
+    $(".tour__keys", dlg).textContent = coarse
+      ? "Swipe " + back + " to move forward and " + fwd + " to go back, or drag the bar."
+      : "Scroll " + fwd + " to move forward and " + back + " to go back. Arrow keys and the bar work too.";
+
+    var duration = 0;
+    var target = 0; // where the visitor has scrolled to (s)
+    var shown = 0;  // where the picture is, easing towards target (s)
+    var ready = false;
+    var loadPromise = null;
+    var raf = 0;
+    var last = 0;
+    var dragging = false;   // the slider is held
+    var velocity = 0;       // touch flick, px per second in page-scroll direction
+    var inertia = false;    // a flick is still coasting
+
+    /* ---- download, then hand the whole file to the video element */
+    var setMeter = function (k) { meter.style.transform = "scaleX(" + Math.max(0, Math.min(1, k)) + ")"; };
+    var download = function () {
+      if (!window.fetch || location.protocol === "file:") return Promise.reject(new Error("no fetch"));
+      return fetch(src.video).then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        var total = Number(res.headers.get("content-length")) || 0;
+        if (!res.body || !res.body.getReader || !total) return res.blob();
+        var reader = res.body.getReader();
+        var parts = [];
+        var got = 0;
+        var pump = function () {
+          return reader.read().then(function (step) {
+            if (step.done) return new Blob(parts, { type: "video/mp4" });
+            parts.push(step.value);
+            got += step.value.length;
+            setMeter(got / total);
+            loadingText.textContent = "Loading the tour · " + Math.floor((got / total) * 100) + "%";
+            return pump();
+          });
+        };
+        return pump();
+      }).then(function (blob) { return URL.createObjectURL(blob); });
+    };
+    var load = function () {
+      if (loadPromise) return loadPromise;
+      if (src.poster && !video.getAttribute("poster")) video.setAttribute("poster", src.poster);
+      dlg.classList.remove("is-failed");
+      loadingText.textContent = "Loading the tour";
+      setMeter(0);
+      loadPromise = download()
+        // opened from disk, or the download failed: let the browser stream the file instead
+        .catch(function () { return src.video; })
+        .then(function (url) {
+          return new Promise(function (resolve, reject) {
+            var ok = function () {
+              video.removeEventListener("error", bad);
+              resolve();
+            };
+            var bad = function () {
+              video.removeEventListener("loadeddata", ok);
+              reject(new Error("video"));
+            };
+            video.addEventListener("loadeddata", ok, { once: true });
+            video.addEventListener("error", bad, { once: true });
+            video.preload = "auto";
+            video.src = url;
+            video.load();
+          });
+        })
+        .then(function () {
+          duration = video.duration || 0;
+          perPx = duration / (T.scrollLength || 3000);
+          ready = true;
+          range.disabled = false;
+          dlg.classList.add("is-ready");
+          loadingText.textContent = "";
+          // iOS Safari draws seeked frames only once the video has played; it is muted, so this is allowed
+          var p = video.play();
+          if (p && p.then) p.then(function () { video.pause(); video.currentTime = shown; }, function () {});
+          else video.pause();
+          kick();
+        })
+        .catch(function () {
+          loadPromise = null; // let the next opening try again
+          dlg.classList.add("is-failed");
+          loadingText.textContent = "The tour could not be loaded. Please check your connection and try again.";
+        });
+      return loadPromise;
+    };
+
+    /* ---- the picture follows the target */
+    var kick = function () {
+      if (raf || !dlg.open) return;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    };
+    var frame = function (now) {
+      raf = 0;
+      var dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      var k = reducedMotion ? 1 : 1 - Math.exp(-dt * 9);
+      shown += (target - shown) * k;
+      if (Math.abs(target - shown) < 0.002) shown = target;
+      // one seek at a time: queuing them makes the picture lag further and further behind
+      if (ready && !video.seeking && Math.abs(video.currentTime - shown) > 0.5 / FPS) video.currentTime = shown;
+      if (!dragging && duration) setRange(shown);
+      if (shown !== target || (ready && video.seeking) || inertia) raf = requestAnimationFrame(frame);
+      if (inertia) coast(dt);
+    };
+    var setRange = function (t) {
+      range.value = String(Math.round((t / duration) * 1000));
+      range.style.setProperty("--p", ((t / duration) * 100).toFixed(2) + "%");
+      range.setAttribute("aria-valuetext", Math.round(t) + " of " + Math.round(duration) + " seconds");
+    };
+    var moveTo = function (t) {
+      if (!ready) return;
+      target = Math.max(0, Math.min(duration, t));
+      dlg.classList.add("has-moved");
+      kick();
+    };
+    // px of page scrolling: positive = down. With forward "up", scrolling up (negative) walks forward.
+    var scrollBy = function (px) { moveTo(target + (upIsForward ? -px : px) * perPx); };
+
+    /* ---- input */
+    dlg.addEventListener("wheel", function (e) {
+      e.preventDefault(); // the page behind stays put
+      if (e.ctrlKey) return; // pinch-zoom on a trackpad
+      var px = e.deltaY;
+      if (e.deltaMode === 1) px *= 16;
+      else if (e.deltaMode === 2) px *= window.innerHeight;
+      scrollBy(px);
+    }, { passive: false });
+
+    // touch: the finger drags the page, so a swipe down counts as scrolling up; a flick keeps coasting
+    var touchY = null;
+    var touchT = 0;
+    var TOUCH_GAIN = 2.5; // phone screens are short: a full tour should not take a dozen swipes
+    var coast = function (dt) {
+      velocity *= Math.exp(-dt * 3.2);
+      if (Math.abs(velocity) < 30 || !ready) { inertia = false; return; }
+      scrollBy(velocity * dt);
+    };
+    dlg.addEventListener("touchstart", function (e) {
+      if (e.target === range || e.touches.length !== 1) { touchY = null; return; }
+      touchY = e.touches[0].clientY;
+      touchT = e.timeStamp;
+      velocity = 0;
+      inertia = false;
+    }, { passive: true });
+    dlg.addEventListener("touchmove", function (e) {
+      if (touchY === null) return;
+      e.preventDefault();
+      var y = e.touches[0].clientY;
+      var px = (touchY - y) * TOUCH_GAIN;
+      var dt = Math.max(1, e.timeStamp - touchT) / 1000;
+      velocity = 0.8 * (px / dt) + 0.2 * velocity;
+      touchY = y;
+      touchT = e.timeStamp;
+      scrollBy(px);
+    }, { passive: false });
+    dlg.addEventListener("touchend", function (e) {
+      if (touchY === null) return;
+      touchY = null;
+      // a finger that stopped before lifting should not coast
+      if (e.timeStamp - touchT > 80 || reducedMotion) velocity = 0;
+      inertia = Math.abs(velocity) > 60;
+      kick();
+    });
+
+    var STEP = 1; // s per arrow key
+    dlg.addEventListener("keydown", function (e) {
+      if (e.target === range || e.altKey || e.ctrlKey || e.metaKey) return;
+      var f = upIsForward ? 1 : -1;
+      var move = { ArrowUp: STEP * f, ArrowDown: -STEP * f, PageUp: 4 * f, PageDown: -4 * f, ArrowRight: STEP, ArrowLeft: -STEP }[e.key];
+      if (move !== undefined) moveTo(target + move);
+      else if (e.key === "Home") moveTo(0);
+      else if (e.key === "End") moveTo(duration);
+      else return;
+      e.preventDefault();
+    });
+
+    range.addEventListener("pointerdown", function () { dragging = true; });
+    window.addEventListener("pointerup", function () { dragging = false; });
+    window.addEventListener("pointercancel", function () { dragging = false; });
+    range.addEventListener("input", function () { moveTo((Number(range.value) / 1000) * duration); });
+
+    /* ---- open and close */
+    var open = function () {
+      if (dlg.open) return;
+      if (typeof dlg.showModal === "function") dlg.showModal();
+      else dlg.setAttribute("open", "");
+      doc.documentElement.classList.add("tour-open");
+      load();
+      kick();
+    };
+    var close = function () {
+      if (!dlg.open) return;
+      if (typeof dlg.close === "function") dlg.close();
+      else { dlg.removeAttribute("open"); dlg.dispatchEvent(new Event("close")); }
+    };
+    dlg.addEventListener("close", function () {
+      doc.documentElement.classList.remove("tour-open");
+      cancelAnimationFrame(raf);
+      raf = 0;
+      inertia = false;
+      video.pause();
+      // the tour keeps its place; with no dialog support, focus goes back by hand
+      if (typeof dlg.showModal !== "function") btn.focus();
+    });
+    btn.addEventListener("click", open);
+    // start the download while the pointer is on the way to clicking
+    btn.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") load(); });
+    $(".tour__close", dlg).addEventListener("click", close);
+    // a click on the dimmed area around the frame closes it
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) close(); });
   }
 
   /* ================================================================== rooms */

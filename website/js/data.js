@@ -66,7 +66,7 @@ window.SITE_DATA = {
   ],
 
   /* Residence page (residence.html?id=…): the 3D floor plans (js/viewer.js), generated in
-     lib/apartment/layouts from the drawings in "Apartment floor plan/". There are three layouts,
+     lib/apartment/layouts from the original drawings (git e793c82, "Apartment floor plan/"). There are three layouts,
      one per stack of residences (see `plan` on each residence). Rooms are listed on the page and
      labelled in 3D; `at` is the label position in that layout's plan metres [x, z], measured from
      the inside top-left corner of the drawing: x to the right, z down the drawing. `minor` rooms are
@@ -75,6 +75,12 @@ window.SITE_DATA = {
     /* Opening view ("start", "plan" or { azimuth, elevation }; a type's own `view` wins), share of
        the stage the plan fills and a small upward shift that keeps it clear of the toolbar. */
     viewer: { view: "start", fitMargin: 0.86, viewShift: [0, -0.04] },
+    /* "3D Apartment Tour" button on the stage: a room-tour video in a pop-up that moves with the scroll
+       wheel or a swipe instead of playing on its own. forward: "up" means scrolling up (wheel away from
+       you) walks forward and scrolling down goes back; "down" swaps them. scrollLength: pixels of
+       scrolling for the whole tour, so a larger number moves more slowly. The videos are the files in
+       "Apartment renders/Videos/" with a keyframe every 0.2 s for smooth scrubbing (npm run render:web-videos). */
+    tour: { label: "3D Apartment Tour", forward: "up", scrollLength: 3000 },
     note: "Indicative floor plan. The furniture and colours show one suggested way to furnish it, and room sizes and finishes can vary between residences of the same type; our sales team will send you the final plan of the residence you are interested in.",
     types: {
       A: {
@@ -82,6 +88,7 @@ window.SITE_DATA = {
         summary: "One bedroom with walk-in wardrobe, open kitchen and living room, full-length balcony and a private staircase",
         model: "apartment-one-bed",
         source: "Plan 4",
+        tour: { video: "assets/video/tour-a.mp4", poster: "assets/video/tour-a.jpg" },
         view: { azimuth: -24, elevation: 54 }, // from the front-left, so the balcony shows
         rooms: [
           { name: "Kitchen and living room", size: "24.1 m²", at: [1.5, 4.2] },
@@ -98,6 +105,7 @@ window.SITE_DATA = {
         summary: "Two bedrooms and two bathrooms, open kitchen, dining and living room with a fireplace, recessed balcony",
         model: "apartment-two-bed",
         source: "Plans 1–3",
+        tour: { video: "assets/video/tour-b.mp4", poster: "assets/video/tour-b.jpg" },
         rooms: [
           { name: "Living room", size: "5.37 × 4.57 m", at: [7.9, 6.5] },
           { name: "Dining area", size: "4.33 × 2.21 m", at: [7.7, 3.45] },
@@ -116,6 +124,7 @@ window.SITE_DATA = {
         summary: "Three bedrooms and two bathrooms, master suite with walk-in wardrobe, open kitchen, dining and living room, laundry and a covered porch",
         model: "apartment-three-bed",
         source: "Plan 5",
+        tour: { video: "assets/video/tour-c.mp4", poster: "assets/video/tour-c.jpg" },
         view: { azimuth: 64, elevation: 50 }, // from the right side: the long plan runs across the stage
         rooms: [
           { name: "Living room", size: "4.67 × 4.14 m", at: [6.2, 10.4] },

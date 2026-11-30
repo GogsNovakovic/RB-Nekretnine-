@@ -1,28 +1,23 @@
 # Apartment renders
 
-Stills of the three furnished apartment types, 2400 × 1600 px. They are rendered from the
-same 3D models, materials and lighting as the residence pages on the website.
+Images and videos of the three furnished apartment types, made from the same 3D models,
+materials and lighting as the residence pages on the website.
 
-| Type | Residences | Images |
-| --- | --- | --- |
-| A, one bedroom ("Limone") | G.02, 1.02, 2.02 | 3D floor plan · plan view · living room and kitchen · bedroom and bathroom · view from the balcony |
-| B, two bedrooms ("Mare") | G.03, 1.03, 2.03 | 3D floor plan · plan view · living, dining and kitchen · bedrooms and bathrooms · view to the balcony and the sea |
-| C, three bedrooms ("Uliva") | G.01, 1.01, 2.01 | 3D floor plan · plan view · kitchen, dining and living · bedrooms and bathrooms · view from the covered porch |
+| Type | Residences |
+| --- | --- |
+| A, one bedroom ("Limone") | G.02, 1.02, 2.02 |
+| B, two bedrooms ("Mare") | G.03, 1.03, 2.03 |
+| C, three bedrooms ("Uliva") | G.01, 1.01, 2.01 |
 
 **What is real and what is suggested.**
 
 - **From the floor plans:** the walls, doors, windows and room sizes. Kitchens, bathroom fittings, laundry machines and the furniture the plans draw are where the plans put it.
 - **Suggested, not part of the plans:** all other furniture and every colour and finish. The colour scheme takes its palette from the finished building (travertine, warm timber, terracotta roof tiles, bougainvillea) and from the coast (sea blue, olive, lemon, lavender, Vietri majolica tiles).
-- **Painted illustrations, not photographs:** the sea, the coastline and the gardens in the balcony and porch views. The direction each balcony faces follows the building pictures: the sea lies to the right of the building. These views show the kind of outlook a residence has, not the exact view from it.
 
-**Re-rendering** (for example after a change to the furniture or a new floor plan):
-
-```bash
-npm run render:stills        # then open http://localhost:3123/?run=all in Chrome
-```
-
-The images are overwritten in place. Use `?run=A`, `?run=B` or `?run=C` for one type. The camera
-for each image is in `scripts/renders/shots.js`.
+The five stills per type that used to be here (3D floor plan, plan view, two close-ups and the
+view from the balcony or porch) were removed on 2026-11-30. `npm run render:stills`, then
+`http://localhost:3123/?run=all` in Chrome, would render them again; their cameras are in
+`scripts/renders/shots.js`.
 
 ## Room views
 
@@ -82,6 +77,16 @@ no ffmpeg needed, macOS only):
 ```bash
 npm run render:videos        # all types; or: swift scripts/renders/videos.swift B
 ```
+
+Then refresh the website copies, which the "3D Apartment Tour" button on each residence page shows
+(about 5 seconds for all three):
+
+```bash
+npm run render:web-videos    # → website/assets/video/tour-a.mp4 and tour-a.jpg, …
+```
+
+Those copies have the same picture with a keyframe every 0.2 s instead of every 2 s. The website moves
+the video with the visitor's scrolling, and frequent keyframes keep scrolling backwards smooth.
 
 The rooms come from the file names in `Room views/`. The residences, bedrooms and bathrooms come from
 `website/js/data.js`. Timing, camera moves and text are at the top of `scripts/renders/videos.swift`.

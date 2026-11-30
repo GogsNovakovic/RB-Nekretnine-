@@ -125,11 +125,14 @@ generated in code like the building. There are three layouts, one per stack of r
 renderer, lens, tone mapping, materials, lighting style, controls and framing, with the limits in
 `APARTMENT_VIEWER` (`lib/viewer/config.ts`).
 
-| Type | Residences | Source (`Apartment floor plan/`) | Scale, check | Model id |
+| Type | Residences | Source drawing (removed from `Apartment floor plan/`; in git at `e793c82`) | Scale, check | Model id |
 | --- | --- | --- | --- | --- |
 | A, one bedroom | G.02, 1.02, 2.02 | Plan 4 | 136.8 × 135.7 px/m from its dimension lines; labelled areas (259 and 131 sq ft) agree | `apartment-one-bed` |
 | B, two bedrooms | G.03, 1.03, 2.03 | Plan 3, with Plans 1 and 2 (same flat) | 129.5 px/m; all 9 labelled room sizes within 2 cm | `apartment-two-bed` |
 | C, three bedrooms | G.01, 1.01, 2.01 | Plan 5 | 90.5 px/m; all 13 labelled room sizes within 4 cm | `apartment-three-bed` |
+
+`Apartment floor plan/` now holds the furnished plan pictures `Type A.png` (approx. 68 m²),
+`Type B.png` (approx. 88 m²) and `Type C.png` (approx. 115 m²).
 
 | | |
 | --- | --- |
@@ -151,8 +154,9 @@ where the drawings put them; the rest is laid out to keep 0.8–1 m walkways and
 | B "Mare" | Cream kitchen, sea-blue zellige splashback; corner sofa facing the fireplace, TV over the mantel; sage wall and olive bed in the master bedroom, clay-pink wall in the second; sage zellige en-suite, blue zellige and majolica bathroom; lounge chairs and stone planters on the balcony |
 | C "Uliva" | Sea-blue kitchen with marble tops and a bar end; sand, blue and sage walls in the three bedrooms; terracotta zellige and majolica en-suite, blue zellige bathroom; lounge chairs, bougainvillea and a topiary on the porch |
 
-Stills of every type (3D view, plan, two close-ups and the view from the balcony or porch over a
-painted, illustrative sea backdrop) are in `Apartment renders/`.
+`Apartment renders/` has the room views and room-tour videos below. The stills of every type (3D
+view, plan, two close-ups and the balcony or porch view) were removed on 2026-11-30;
+`npm run render:stills` renders them again.
 
 **Room views.** `Apartment renders/Room views/` has one photographic view of each room, at eye
 level (1.6 m) from the doorway, path traced on the GPU with `three-gpu-pathtracer`: sun and sky
