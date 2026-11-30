@@ -1,4 +1,4 @@
-// Room-tour videos: one 20-second MP4 per apartment type, made from the path-traced room views in
+// Room-tour videos: one 20-second MP4 per apartment type, made from the room pictures (JPG or PNG) in
 // "Apartment renders/Room views/". A slow camera move over each photo, cross-fades between rooms,
 // room captions in the website's fonts, and an end card naming the residences of that type.
 //
@@ -8,7 +8,7 @@
 // macOS only, no ffmpeg: AVFoundation encodes H.264 on the media engine, CoreGraphics draws the frames
 // and CoreText sets the text. Rooms come from the file names ("Type B - 3 - Master bedroom.jpg"), the
 // residences of each type and their bedroom and bathroom counts from website/js/data.js, so a new or
-// re-rendered room view only needs this script run again.
+// replaced room picture only needs this script run again.
 
 import AVFoundation
 import CoreGraphics
@@ -52,7 +52,8 @@ struct Room { let url: URL; let caption: String; let weight: Double }
 func rooms(of type: String) -> [Room] {
   let files = (try? FileManager.default.contentsOfDirectory(atPath: roomsDir.path)) ?? []
   let prefix = "Type \(type) - "
-  return files.filter { $0.hasPrefix(prefix) && $0.lowercased().hasSuffix(".jpg") }
+  let pictures: Set<String> = ["jpg", "jpeg", "png"]
+  return files.filter { $0.hasPrefix(prefix) && pictures.contains(($0 as NSString).pathExtension.lowercased()) }
     .compactMap { f -> (Int, String)? in
       let rest = f.dropFirst(prefix.count).split(separator: " ", maxSplits: 1)
       guard let n = Int(rest.first ?? "") else { return nil } // skips previews such as "Type C - zz C1a"

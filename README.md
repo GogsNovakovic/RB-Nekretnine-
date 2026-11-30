@@ -154,18 +154,12 @@ where the drawings put them; the rest is laid out to keep 0.8–1 m walkways and
 | B "Mare" | Cream kitchen, sea-blue zellige splashback; corner sofa facing the fireplace, TV over the mantel; sage wall and olive bed in the master bedroom, clay-pink wall in the second; sage zellige en-suite, blue zellige and majolica bathroom; lounge chairs and stone planters on the balcony |
 | C "Uliva" | Sea-blue kitchen with marble tops and a bar end; sand, blue and sage walls in the three bedrooms; terracotta zellige and majolica en-suite, blue zellige bathroom; lounge chairs, bougainvillea and a topiary on the porch |
 
-`Apartment renders/` has the room views and room-tour videos below. The stills of every type (3D
-view, plan, two close-ups and the balcony or porch view) were removed on 2026-11-30;
-`npm run render:stills` renders them again.
-
-**Room views.** `Apartment renders/Room views/` has one photographic view of each room, at eye
-level (1.6 m) from the doorway, path traced on the GPU with `three-gpu-pathtracer`: sun and sky
-light through the windows with bounced light, ceiling downlights in rooms with little daylight,
-and a guided denoiser (`scripts/renders/denoise.ts`). For these renders the models get a ceiling,
-real glass, rounded furniture edges, leaf-built foliage, garments on hangers, panelled cupboard
-doors and photographer's door positions (the `detail` option of `buildApartment`); the website is
-unchanged. Cameras are in `scripts/renders/rooms.js`; `npm run render:rooms` re-renders them all
-in headless Chrome (about 9 minutes per image on an Apple M4).
+**Pictures and tour videos.** `Apartment renders/` holds a picture per room (`Room views/`) and
+a 20-second room tour per type (`Videos/`, made with `npm run render:videos`); its README explains
+the file names. The earlier computer-generated stills, path-traced room views and the path tracer
+were removed on 2026-11-30 (in git at `db9d672` and `e24945f`). The `detail` option of
+`buildApartment` (ceiling, real glass, rounded edges, leaf-built foliage, photographer's door
+positions) was made for those renders and is unused by the website.
 
 **Inferred, not drawn:** exterior wall thickness (0.25 m, thickened outwards so room sizes stay
 as drawn), all heights (slab, 2.6 m cut, doors 2.1 m, sills), finishes (Plan 5's bedroom carpet is
