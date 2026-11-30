@@ -41,6 +41,8 @@ export interface RoomShot {
   fov?: number;
   /** Vertical lens shift, as a fraction of the frame height; positive shows more floor. */
   shift?: number;
+  /** Doors also shut for this view (wall name @ opening start): the door the photographer has closed behind them. */
+  closed?: string[];
   /** Ceiling downlights switched on, in plan metres (x, z). */
   lights?: P2[];
   /** Luminance of each downlight's diffuser (default 60). */
@@ -117,7 +119,8 @@ function skyTexture(sunDir: THREE.Vector3): THREE.DataTexture {
 }
 
 interface Stage {
-  type: string;
+  /** Apartment type and the doors shut, which fix the geometry. */
+  key: string;
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   root: THREE.Group;
@@ -163,8 +166,10 @@ function ceiling(layout: Layout): THREE.Mesh {
   return mesh;
 }
 
-function setup(type: string): Stage {
-  if (stage && stage.type === type) return stage;
+function setup(type: string, shut: string[] = []): Stage {
+  const closed = [...(CLOSED[type] ?? []), ...shut];
+  const key = `${type}|${closed.join(",")}`;
+  if (stage && stage.key === key) return stage;
   if (stage) {
     stage.pt.dispose();
     stage.renderer.dispose();
@@ -178,7 +183,6 @@ function setup(type: string): Stage {
   renderer.toneMapping = THREE.NeutralToneMapping;
 
   const scene = new THREE.Scene();
-  const closed = CLOSED[type] ?? [];
   const root = buildApartment(layout, materials(), {
     bevel: 0.006,
     fine: true,
@@ -206,7 +210,7 @@ function setup(type: string): Stage {
   pt.renderToCanvas = false;
   pt.textureSize.set(1024, 1024);
 
-  stage = { type, renderer, scene, root, camera, sun, lamps, pt, denoiser: new Denoiser(renderer), sunKey: "", traced: false };
+  stage = { key, renderer, scene, root, camera, sun, lamps, pt, denoiser: new Denoiser(renderer), sunKey: "", traced: false };
   return stage;
 }
 
@@ -214,7 +218,7 @@ const tick = () => new Promise<void>((r) => setTimeout(r, 0));
 
 /** Path trace one room view; resolves with the canvas holding the finished, tone-mapped image. */
 async function render(s: RoomShot, progress?: (samples: number) => void): Promise<HTMLCanvasElement> {
-  const st = setup(s.type);
+  const st = setup(s.type, s.closed);
   const { renderer, scene, root, camera, sun, lamps, pt } = st;
   renderer.setSize(s.w, s.h, false);
   renderer.toneMappingExposure = s.exposure ?? 1;

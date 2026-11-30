@@ -12,7 +12,8 @@
     "start:viewer": "next start -p 3002",
     "lint": "eslint",
     "render:stills": "node scripts/renders/serve.mjs",
-    "render:rooms": "node scripts/renders/serve.mjs --open \"/rooms.html?run=all\""
+    "render:rooms": "node scripts/renders/serve.mjs --open \"/rooms.html?run=all\"",
+    "render:videos": "swift scripts/renders/videos.swift"
   },
   "dependencies": {
     "next": "16.4.6",
