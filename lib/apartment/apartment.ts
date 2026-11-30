@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Ctx, glassBalustrade, glazedOpening } from "../building/components";
+import { Ctx, Detail, glassBalustrade, glazedOpening } from "../building/components";
 import { Bins, Frame, Rect as UVRect, box, mulberry32, tube, wallWithHoles } from "../building/geom";
 import { Materials, noShadowKeys } from "../building/materials";
 import { furnish } from "./furniture";
@@ -207,9 +207,9 @@ export interface ApartmentModel {
  *   └─ …           layout extras (Fireplace, Stairwell)
  * The group's local coordinates are the layout's plan metres.
  */
-export function buildApartment(layout: Layout, materials: Materials): ApartmentModel {
+export function buildApartment(layout: Layout, materials: Materials, detail?: Detail): ApartmentModel {
   const bins = new Bins();
-  const ctx: Ctx = { bins, rand: mulberry32(2025) };
+  const ctx: Ctx = { bins, rand: mulberry32(2025), detail };
   const occluders: THREE.Box3[] = [];
 
   bins.section("Slab", () => {

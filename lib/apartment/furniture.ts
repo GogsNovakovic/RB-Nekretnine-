@@ -15,7 +15,7 @@
  */
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import type { Ctx } from "../building/components";
+import type { Ctx, Detail } from "../building/components";
 import { Bins, Frame, V3, box, tube } from "../building/geom";
 import { FLOOR_Y, Finish, WALL_H } from "./spec";
 
@@ -108,6 +108,7 @@ class Piece {
     readonly w: number,
     readonly d: number,
     readonly rand: () => number,
+    private readonly detail: Detail = {},
   ) {
     this.hw = w / 2;
     this.hd = d / 2;
@@ -118,6 +119,7 @@ class Piece {
   }
 
   box(key: K, u0: number, u1: number, v0: number, v1: number, w0: number, w1: number): void {
+    if (this.detail.bevel) return this.soft(key, u0, u1, v0, v1, w0, w1, this.detail.bevel, 1);
     box(this.bins, key, this.f, u0, u1, v0, v1, w0, w1);
   }
 
@@ -128,7 +130,7 @@ class Piece {
     const sz = w1 - w0;
     if (sx < 1e-4 || sy < 1e-4 || sz < 1e-4) return;
     const rr = Math.min(r, sx / 2, sy / 2, sz / 2) * 0.98;
-    if (rr < 0.003) return this.box(key, u0, u1, v0, v1, w0, w1);
+    if (rr < 0.003) return box(this.bins, key, this.f, u0, u1, v0, v1, w0, w1);
     const g = new RoundedBoxGeometry(sx, sy, sz, seg, rr);
     g.translate((u0 + u1) / 2, (v0 + v1) / 2, (w0 + w1) / 2);
     this.add(key, g);
@@ -167,10 +169,67 @@ class Piece {
 
   /** Low-poly ellipsoid (foliage, fruit, cushions of moss). */
   blob(key: K, u: number, v: number, w: number, ru: number, rv: number, rw: number, detail = 1): void {
+    if (this.detail.leaves && (key === "leaf" || key === "oliveLeaf")) return this.leaves(key, u, v, w, ru, rv, rw);
     const g = new THREE.IcosahedronGeometry(1, detail);
     g.scale(ru, rv, rw);
     g.translate(u, v, w);
     this.add(key, g);
+  }
+
+  /**
+   * A crown of individual leaves on the shell of an ellipsoid, round a smaller dark core
+   * so it does not look hollow. Olive leaves are long and narrow, others broader; leaf
+   * size follows the crown size. Each leaf is a folded diamond (two triangles).
+   */
+  private leaves(key: K, u: number, v: number, w: number, ru: number, rv: number, rw: number): void {
+    const rnd = this.rand;
+    const rMean = (ru + rv + rw) / 3;
+    const len = Math.min(0.09, Math.max(0.028, rMean * 0.2));
+    const wid = len * (key === "oliveLeaf" ? 0.24 : 0.55);
+    const pp = 1.6;
+    const area = 4 * Math.PI * Math.pow((Math.pow(ru * rv, pp) + Math.pow(ru * rw, pp) + Math.pow(rv * rw, pp)) / 3, 1 / pp);
+    const count = Math.min(5000, Math.ceil((1.7 * area) / (0.5 * len * wid)));
+    const pos = new Float32Array(count * 18);
+    const n = new THREE.Vector3();
+    const axis = new THREE.Vector3();
+    const side = new THREE.Vector3();
+    const tilt = new THREE.Vector3();
+    const c = new THREE.Vector3();
+    const pts = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    let k = 0;
+    for (let i = 0; i < count; i++) {
+      // a point on the shell, a little inside it
+      const z = 2 * rnd() - 1;
+      const phi = 2 * Math.PI * rnd();
+      const rr = Math.sqrt(1 - z * z);
+      const s = 0.8 + 0.2 * Math.sqrt(rnd());
+      n.set(rr * Math.cos(phi), z, rr * Math.sin(phi));
+      c.set(u + ru * n.x * s, v + rv * n.y * s, w + rw * n.z * s);
+      n.set(n.x / ru, n.y / rv, n.z / rw).normalize();
+      // the leaf points outwards and sideways, its face turned roughly outwards
+      tilt.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5);
+      axis.copy(tilt).cross(n).normalize().addScaledVector(n, 0.4 + 0.5 * rnd()).normalize();
+      side.crossVectors(axis, n.clone().addScaledVector(tilt, 0.8).normalize()).normalize();
+      const fold = n.clone().multiplyScalar(wid * 0.18);
+      pts[0].copy(c).addScaledVector(axis, -len * 0.35); // stalk end
+      pts[1].copy(c).addScaledVector(side, wid / 2).add(fold);
+      pts[2].copy(c).addScaledVector(axis, len * 0.65); // tip
+      pts[3].copy(c).addScaledVector(side, -wid / 2).add(fold);
+      for (const idx of [0, 1, 2, 0, 2, 3]) {
+        pos[k++] = pts[idx].x;
+        pos[k++] = pts[idx].y;
+        pos[k++] = pts[idx].z;
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    this.add(key, g);
+    // dark core
+    const core = new THREE.IcosahedronGeometry(1, 2);
+    core.scale(ru * 0.72, rv * 0.72, rw * 0.72);
+    core.translate(u, v, w);
+    this.add(key, core);
   }
 
   ball(key: K, u: number, v: number, w: number, r: number, ws = 10, hs = 7): void {
@@ -799,7 +858,7 @@ function frameOf(it: Placement): Frame {
 /** Build every item into the bins' current section. */
 export function furnish(ctx: Ctx, items: readonly Item[]): void {
   for (const it of items) {
-    const p = new Piece(ctx.bins, frameOf(it), it.w, it.d, ctx.rand);
+    const p = new Piece(ctx.bins, frameOf(it), it.w, it.d, ctx.rand, ctx.detail);
     switch (it.kind) {
       case "bed": bed(p, it); break;
       case "nightstand": nightstand(p, it); break;

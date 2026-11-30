@@ -10,7 +10,8 @@
     "dev:viewer": "next dev -p 3002",
     "start:viewer": "next start -p 3002",
     "lint": "eslint",
-    "render:stills": "node scripts/renders/serve.mjs"
+    "render:stills": "node scripts/renders/serve.mjs",
+    "render:rooms": "node scripts/renders/serve.mjs --open \"/rooms.html?run=all\""
   },
   "dependencies": {
     "next": "16.4.6",
@@ -29,6 +30,8 @@
     "eslint-config-next": "16.4.6",
     "serve-handler": "^6.1.8",
     "tailwindcss": "4.3.3",
+    "three-gpu-pathtracer": "^0.0.24",
+    "three-mesh-bvh": "^0.9.18",
     "typescript": "^5"
   }
 }

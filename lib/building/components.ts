@@ -4,6 +4,15 @@ import { Bins, Frame, Rect, V3, box, boxGeo, quadGeo, tube } from "./geom";
 export interface Ctx {
   bins: Bins;
   rand: () => number;
+  /** Extra detail for the path-traced room views; left out on the website. */
+  detail?: Detail;
+}
+
+export interface Detail {
+  /** Round the edges of furniture boxes by this radius (m), so they catch the light. */
+  bevel?: number;
+  /** Build foliage from individual leaves instead of smooth blobs. */
+  leaves?: boolean;
 }
 
 export interface GlazingOpts {
