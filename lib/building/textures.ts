@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mulberry32 } from "./geom";
+import type { TextureName } from "./palette";
 
 /**
  * Procedural, tileable canvas textures. UVs on the generated geometry are in
@@ -8,28 +9,47 @@ import { mulberry32 } from "./geom";
  */
 
 export interface TexturePair {
-  map: THREE.CanvasTexture;
-  bump?: THREE.CanvasTexture;
+  map: THREE.Texture;
+  bump?: THREE.Texture;
   size: number;
 }
+
+/** Real-world size (m) of one tile of each texture, [along u, along v]. Shared by the generators and the pre-rendered files (bakedTextures.ts). */
+export const TILE: Record<TextureName, readonly [number, number]> = {
+  stucco: [2, 2],
+  siding: [2.56, 2.56],
+  plinth: [1.6, 0.66],
+  paving: [1.6, 1.6],
+  oak: [2.88, 1.44],
+  tiles: [1.2, 1.2],
+  majolica: [0.8, 0.8],
+  zellige: [0.8, 0.8],
+};
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
-  const ctx = c.getContext("2d");
+  // the generators read their pixels back (getImageData): a CPU canvas avoids a slow GPU readback
+  const ctx = c.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("2D canvas not available");
   return [c, ctx];
 }
 
-function finish(c: HTMLCanvasElement, size: number, color: boolean, aniso: number, sizeV = size): THREE.CanvasTexture {
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(1 / size, 1 / sizeV);
-  t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  t.anisotropy = aniso;
-  t.needsUpdate = true;
-  return t;
+/** A colour + bump texture pair, tiling at the texture's real-world size. Sources are canvases or decoded images. */
+export function texturePair(name: TextureName, map: TexImageSource, bump: TexImageSource | null, aniso: number, flipY = true): TexturePair {
+  const [u, v] = TILE[name];
+  const make = (img: TexImageSource, color: boolean) => {
+    const t = new THREE.Texture(img as THREE.Texture["image"]);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(1 / u, 1 / v);
+    t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.anisotropy = aniso;
+    t.flipY = flipY;
+    t.needsUpdate = true;
+    return t;
+  };
+  return { map: make(map, true), bump: bump ? make(bump, false) : undefined, size: u };
 }
 
 /** Tileable value noise in [0,1] with `cells` lattice cells across (and `cellsY` down) the tile. */
@@ -82,7 +102,7 @@ export function stuccoTexture(aniso: number): TexturePair {
   }
   ctx.putImageData(img, 0, 0);
   ctxb.putImageData(bimg, 0, 0);
-  return { map: finish(c, 2, true, aniso), bump: finish(cb, 2, false, aniso), size: 2 };
+  return texturePair("stucco", c, cb, aniso);
 }
 
 /**
@@ -148,7 +168,7 @@ export function sidingTexture(aniso: number): TexturePair {
   }
   ctx.putImageData(img, 0, 0);
   ctxb.putImageData(bimg, 0, 0);
-  return { map: finish(c, 2.56, true, aniso), bump: finish(cb, 2.56, false, aniso), size: 2.56 };
+  return texturePair("siding", c, cb, aniso);
 }
 
 /** Grey split-stone plinth: courses 0.11 m high, units 0.3–0.5 m long. Tile 1.6 × 0.66 m. */
@@ -188,7 +208,7 @@ export function plinthTexture(aniso: number): TexturePair {
     img.data[i * 4 + 2] += n;
   }
   ctx.putImageData(img, 0, 0);
-  return { map: finish(c, 1.6, true, aniso, 0.66), bump: finish(cb, 1.6, false, aniso, 0.66), size: 1.6 };
+  return texturePair("plinth", c, cb, aniso);
 }
 
 /** Light grey concrete pavers 0.2 × 0.1 m in a herringbone-like stretcher bond. Tile 1.6 m. */
@@ -223,7 +243,7 @@ export function pavingTexture(aniso: number): TexturePair {
     img.data[i * 4 + 2] += n;
   }
   ctx.putImageData(img, 0, 0);
-  return { map: finish(c, 1.6, true, aniso), bump: finish(cb, 1.6, false, aniso), size: 1.6 };
+  return texturePair("paving", c, cb, aniso);
 }
 
 /**
@@ -285,7 +305,7 @@ export function oakTexture(aniso: number): TexturePair {
   }
   ctx.putImageData(img, 0, 0);
   ctxb.putImageData(bimg, 0, 0);
-  return { map: finish(c, 2.88, true, aniso, 1.44), bump: finish(cb, 2.88, false, aniso, 1.44), size: 2.88 };
+  return texturePair("oak", c, cb, aniso);
 }
 
 /** Large-format porcelain floor tiles, 0.6 × 0.6 m, warm light grey with soft clouding and 3 mm grout. Tile 1.2 m. */
@@ -317,7 +337,7 @@ export function tileTexture(aniso: number): TexturePair {
   }
   ctx.putImageData(img, 0, 0);
   ctxb.putImageData(bimg, 0, 0);
-  return { map: finish(c, 1.2, true, aniso), bump: finish(cb, 1.2, false, aniso), size: 1.2 };
+  return texturePair("tiles", c, cb, aniso);
 }
 
 /**
@@ -402,7 +422,7 @@ export function majolicaTexture(aniso: number): TexturePair {
     ctxb.fillRect(k * T - 1.5, 0, 3, N);
     ctxb.fillRect(0, k * T - 1.5, N, 3);
   }
-  return { map: finish(c, 0.8, true, aniso), bump: finish(cb, 0.8, false, aniso), size: 0.8 };
+  return texturePair("majolica", c, cb, aniso);
 }
 
 /**
@@ -447,7 +467,7 @@ export function zelligeTexture(aniso: number): TexturePair {
     img.data[i * 4 + 2] += v;
   }
   ctx.putImageData(img, 0, 0);
-  return { map: finish(c, 0.8, true, aniso), bump: finish(cb, 0.8, false, aniso), size: 0.8 };
+  return texturePair("zellige", c, cb, aniso);
 }
 
 /** Return a clone of a tiling texture with a different real-world tile size. */

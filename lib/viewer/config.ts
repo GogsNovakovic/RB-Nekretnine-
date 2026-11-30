@@ -120,9 +120,11 @@ export const VIEWER: ViewerConfig = {
   },
 
   render: {
-    maxPixelRatio: 2,
+    // 1.5 instead of the full 2 of Retina screens: about half the pixels per frame, with antialiasing
+    // on the edges hardly any sharpness is lost
+    maxPixelRatio: 1.5,
     maxPixelRatioTouch: 1.5,
-    shadowMapSize: 2048,
+    shadowMapSize: 1536,
     shadowMapSizeTouch: 1024,
     toneMapping: "neutral",
     exposure: 1.0,

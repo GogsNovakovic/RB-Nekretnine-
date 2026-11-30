@@ -278,11 +278,16 @@ main:focus { outline: none; }
   height: var(--header-h);
   padding: 0 8px 0 20px;
   color: var(--c-on-dark);
-  background: rgba(0, 15, 38, 0.48);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  backdrop-filter: blur(16px) saturate(140%);
+  /* frosted glass over the hero video: the blur is redone on every video frame, so keep it light */
+  background: rgba(0, 15, 38, 0.56);
+  -webkit-backdrop-filter: blur(8px) saturate(130%);
+  backdrop-filter: blur(8px) saturate(130%);
   border: 1px solid rgba(255, 255, 255, 0.16);
   transition: background-color 0.35s;
+}
+/* phones and tablets: no blur, a denser navy instead */
+@media (pointer: coarse) {
+  .site-header__bar { background: rgba(0, 15, 38, 0.8); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 .site-header.is-on-light .site-header__bar,
 .site-header.is-open .site-header__bar { background: rgba(0, 15, 38, 0.88); }
@@ -328,9 +333,7 @@ main:focus { outline: none; }
     position: absolute; top: calc(100% + 8px); left: -1px; right: -1px;
     display: none; flex-direction: column; align-items: stretch;
     margin: 0; padding: 8px 20px 20px;
-    background: rgba(0, 15, 38, 0.94);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
-    backdrop-filter: blur(16px) saturate(140%);
+    background: rgba(0, 15, 38, 0.96); /* nearly opaque: a blur behind it would not show */
     border: 1px solid rgba(255, 255, 255, 0.16);
     max-height: calc(100svh - 100px); overflow-y: auto; overscroll-behavior: contain;
   }
@@ -469,14 +472,28 @@ main:focus { outline: none; }
     radial-gradient(90% 80% at 50% 45%, #1b3258 0%, var(--c-night-2) 55%, var(--c-night) 100%);
 }
 .reveal__viewer { position: absolute; inset: 0; }
-.reveal__photo {
-  --edge: calc(var(--p) * 124%);
-  -webkit-mask-image: linear-gradient(to top, transparent calc(var(--edge) - 24%), #000 var(--edge));
-  mask-image: linear-gradient(to top, transparent calc(var(--edge) - 24%), #000 var(--edge));
+/* Scrolling wipes the photo away from the bottom up (soft edge 24% of its height), uncovering the
+   3D model. The wipe box is the photo plus that soft band below it, with a fixed fade mask. It rises
+   by --wipe (main.js: p × 124% of the photo, whole pixels) while the photo inside moves down by the
+   same amount and so stays put. Only layers move while scrolling; animating the mask itself would
+   repaint the whole picture on every frame. */
+.reveal__wipe {
+  position: absolute; left: 0; top: 0; width: 100%; height: 124%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 19.355%); /* 24 / 124 */
+  mask-image: linear-gradient(to top, transparent 0, #000 19.355%);
+  transform: translate3d(0, calc(-1 * var(--wipe, 0px)), 0);
+  will-change: transform;
 }
-.reveal__stage.is-unlocked .reveal__photo { visibility: hidden; }
+.reveal__photo {
+  position: absolute; left: 0; top: 0; width: 100%; height: 80.645%; /* the plate: 100 / 124 */
+  transform: translate3d(0, var(--wipe, 0px), 0);
+  will-change: transform;
+}
+.reveal__stage.is-unlocked .reveal__wipe { visibility: hidden; }
 .reveal__shade {
   position: absolute; inset: 0; pointer-events: none;
+  will-change: opacity;
   background: linear-gradient(to top, rgba(0, 15, 38, 0.82) 0%, rgba(0, 15, 38, 0.44) 30%, rgba(0, 15, 38, 0) 56%);
   opacity: calc(1 - min(1, var(--p) * 3));
 }
@@ -489,12 +506,13 @@ main:focus { outline: none; }
   text-shadow: 0 2px 24px rgba(0, 15, 38, 0.45);
   pointer-events: none;
   opacity: calc(1 - min(1, var(--p) * 3));
+  will-change: opacity; /* fades while scrolling: its own layer, so the soft text shadow is not repainted */
 }
 .reveal__cue, .reveal__status {
   position: absolute; left: 50%; bottom: 15vh; transform: translateX(-50%);
   pointer-events: none;
 }
-.reveal__cue { opacity: calc(1 - min(1, var(--p) * 3)); }
+.reveal__cue { opacity: calc(1 - min(1, var(--p) * 3)); will-change: opacity; }
 .reveal__status { bottom: calc(15vh - 4px); font-size: 0.8125rem; letter-spacing: 0.08em; color: var(--c-on-dark-muted); white-space: nowrap; }
 .reveal__status:empty { display: none; }
 .reveal__stage.is-waiting .reveal__cue { visibility: hidden; }
@@ -594,7 +612,8 @@ main:focus { outline: none; }
 .reveal.is-static .reveal__shade, .no-js .reveal__shade,
 .reveal.is-static .reveal__hint, .no-js .reveal__hint { display: none; }
 .reveal.is-static .reveal__cta, .no-js .reveal__cta { opacity: 1; visibility: visible; }
-.no-js .reveal__photo, .reveal.is-static .reveal__photo { -webkit-mask-image: none; mask-image: none; visibility: visible; }
+.no-js .reveal__wipe, .reveal.is-static .reveal__wipe { -webkit-mask-image: none; mask-image: none; transform: none; visibility: visible; }
+.no-js .reveal__photo, .reveal.is-static .reveal__photo { transform: none; }
 
 /* reduced motion: still cues, no pulsing */
 .reduced-motion .cue-mouse__wheel, .reduced-motion .cue-chevron { animation: none; opacity: 1; }
@@ -717,9 +736,9 @@ main:focus { outline: none; }
 .res-card {
   padding: 24px;
   color: var(--c-on-dark);
-  background: rgba(0, 15, 38, 0.74);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
-  backdrop-filter: blur(18px) saturate(130%);
+  background: rgba(0, 15, 38, 0.76);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  backdrop-filter: blur(10px) saturate(130%);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.6);
 }
@@ -1009,9 +1028,9 @@ main:focus { outline: none; }
 .unit__tools {
   position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
   display: flex; align-items: center; gap: 2px; padding: 4px; max-width: calc(100% - 24px);
-  background: rgba(0, 15, 38, 0.7);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  backdrop-filter: blur(14px) saturate(140%);
+  background: rgba(0, 15, 38, 0.72);
+  -webkit-backdrop-filter: blur(8px) saturate(130%);
+  backdrop-filter: blur(8px) saturate(130%);
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 .tools__seg { display: flex; gap: 2px; }

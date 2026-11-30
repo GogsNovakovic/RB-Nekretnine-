@@ -18,20 +18,38 @@ const LUM = /* glsl */ `float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0
 
 /** Lighting = colour ÷ albedo, and its noise variance from the two half-sample means. */
 const demodulate = new THREE.ShaderMaterial({
-  uniforms: { tMean: { value: null }, tHalf: { value: null }, tAlb: { value: null } },
+  uniforms: { tMean: { value: null }, tHalf: { value: null }, tAlb: { value: null }, texel: { value: new THREE.Vector2() } },
   vertexShader: VERT,
   fragmentShader: /* glsl */ `
     uniform sampler2D tMean, tHalf, tAlb;
+    uniform vec2 texel;
     varying vec2 vUv;
     ${LUM}
+    bool bad(vec3 c) { return any(isnan(c)) || any(isinf(c)); }
     void main() {
       vec4 alb = texture2D(tAlb, vUv);
       vec3 m = texture2D(tMean, vUv).rgb;
       vec3 a = texture2D(tHalf, vUv).rgb;
       vec3 d = alb.a > 0.5 ? max(alb.rgb, vec3(0.03)) : vec3(1.0);
       // the odd invalid sample from the tracer must not spread through the filter
-      if (any(isnan(m)) || any(isinf(m))) m = vec3(0.0);
-      if (any(isnan(a)) || any(isinf(a))) a = m;
+      if (bad(m)) m = vec3(0.0);
+      if (bad(a)) a = m;
+      // fireflies: a lone pixel far brighter than all eight neighbours is cut to their brightest
+      if (alb.a > 0.5) {
+        float hi = 0.0;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+          if (i == 0 && j == 0) continue;
+          vec3 q = texture2D(tMean, vUv + vec2(float(i), float(j)) * texel).rgb;
+          if (bad(q)) continue;
+          float l = lum(q);
+          hi = max(hi, l);
+        }
+        float lc = lum(m);
+        if (lc > 2.0 * hi + 0.02) {
+          m *= max(hi, 1e-4) / lc;
+          a = m;
+        }
+      }
       // M = (A + B) / 2, so (A − M)² estimates the variance of M
       float v = lum((a - m) / d);
       gl_FragColor = vec4(m / d, v * v);
@@ -320,6 +338,7 @@ export class Denoiser {
       demodulate.uniforms.tMean.value = mean;
       demodulate.uniforms.tHalf.value = this.half!.texture;
       demodulate.uniforms.tAlb.value = alb;
+      demodulate.uniforms.texel.value.set(1 / w, 1 / h);
       this.pass(demodulate, this.ping[0]);
       atrous.uniforms.tND.value = this.nd!.texture;
       atrous.uniforms.tAlb.value = alb;

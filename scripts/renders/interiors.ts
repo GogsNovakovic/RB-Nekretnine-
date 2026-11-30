@@ -19,6 +19,12 @@ import { Denoiser } from "./denoise";
 
 const LAYOUTS: Record<string, Layout> = { A: ONE_BED, B: TWO_BED, C: THREE_BED };
 
+/** Doors shut for the photos (wall name @ opening start): utility, storage and closet doors, and Type C's outside laundry door. */
+const CLOSED: Record<string, string[]> = {
+  B: ["Utility+Bathroom|Hall@4.942"],
+  C: ["Master+EnSuite+Storage+Kitchen|Hall@6.453", "CoatClosetFront@3.414", "Hall|Bedrooms@0", "Left@6.42"],
+};
+
 type P2 = [number, number];
 export interface RoomShot {
   /** Apartment type: A (one bedroom), B (two), C (three). */
@@ -172,7 +178,13 @@ function setup(type: string): Stage {
   renderer.toneMapping = THREE.NeutralToneMapping;
 
   const scene = new THREE.Scene();
-  const root = buildApartment(layout, materials(), { bevel: 0.006, leaves: true }).group;
+  const closed = CLOSED[type] ?? [];
+  const root = buildApartment(layout, materials(), {
+    bevel: 0.006,
+    fine: true,
+    // as a photographer would: room doors right open, cupboards and outside doors shut
+    doorAngle: (wall, a0) => (closed.includes(`${wall}@${a0}`) ? 0 : 90),
+  }).group;
   root.add(ceiling(layout));
   scene.add(root);
   root.updateMatrixWorld(true);

@@ -144,6 +144,8 @@ window.SITE_DATA = {
      shift were measured against the building picture so the model sits under the photo. */
   viewer: {
     script: "js/viewer.js",
+    /* Pre-rendered textures for the 3D models (npm run bake:textures), shared with the residence page. */
+    textures: "assets/textures/",
     view: { azimuth: 142, elevation: 3, fov: 30 },
     fitMargin: 1.0,
     viewShift: [-0.006, 0.012],

@@ -158,10 +158,10 @@ painted, illustrative sea backdrop) are in `Apartment renders/`.
 level (1.6 m) from the doorway, path traced on the GPU with `three-gpu-pathtracer`: sun and sky
 light through the windows with bounced light, ceiling downlights in rooms with little daylight,
 and a guided denoiser (`scripts/renders/denoise.ts`). For these renders the models get a ceiling,
-real glass, rounded furniture edges and leaf-built foliage (the `detail` option of
-`buildApartment`); the website is unchanged. Cameras are in `scripts/renders/rooms.js`;
-`npm run render:rooms` re-renders them all in headless Chrome (about 5–8 minutes per image on an
-Apple M4).
+real glass, rounded furniture edges, leaf-built foliage, garments on hangers, panelled cupboard
+doors and photographer's door positions (the `detail` option of `buildApartment`); the website is
+unchanged. Cameras are in `scripts/renders/rooms.js`; `npm run render:rooms` re-renders them all
+in headless Chrome (about 9 minutes per image on an Apple M4).
 
 **Inferred, not drawn:** exterior wall thickness (0.25 m, thickened outwards so room sizes stay
 as drawn), all heights (slab, 2.6 m cut, doors 2.1 m, sills), finishes (Plan 5's bedroom carpet is

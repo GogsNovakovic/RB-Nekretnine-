@@ -320,16 +320,11 @@
     });
   }
 
-  /* True if the browser can create a WebGL2 context (the 3D viewer needs it). */
+  /* True if the browser supports WebGL2 (the 3D viewer needs it). Deliberately does not create a
+     context: on a fresh page that blocks the page for up to a second. If the GPU still refuses one,
+     the viewer reports it through onError("webgl") and the page falls back then. */
   function hasWebGL2() {
-    try {
-      var c = doc.createElement("canvas");
-      var gl = c.getContext("webgl2");
-      if (!gl) return false;
-      var lose = gl.getExtension("WEBGL_lose_context");
-      if (lose) lose.loseContext();
-      return true;
-    } catch (e) { return false; }
+    return typeof window.WebGL2RenderingContext === "function";
   }
 
   window.RB = {

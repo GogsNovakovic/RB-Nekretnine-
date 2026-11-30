@@ -11,8 +11,10 @@ export interface Ctx {
 export interface Detail {
   /** Round the edges of furniture boxes by this radius (m), so they catch the light. */
   bevel?: number;
-  /** Build foliage from individual leaves instead of smooth blobs. */
-  leaves?: boolean;
+  /** Finer models: foliage from individual leaves, shaped garments on hangers. */
+  fine?: boolean;
+  /** How far each door stands open (degrees; 0 = closed), by wall name and the opening's start `a0`. Default: DOOR_OPEN. */
+  doorAngle?: (wall: string, a0: number) => number;
 }
 
 export interface GlazingOpts {

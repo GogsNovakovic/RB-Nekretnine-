@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { bakedTexturePair } from "./bakedTextures";
 import { MaterialSpec, PALETTE, TextureName } from "./palette";
 import { TexturePair, majolicaTexture, oakTexture, pavingTexture, plinthTexture, rescaled, sidingTexture, stuccoTexture, tileTexture, zelligeTexture } from "./textures";
 
@@ -12,7 +13,8 @@ export function noShadowKeys(palette: Record<string, MaterialSpec>): ReadonlySet
 /** Building materials that neither cast nor receive shadows. */
 export const NO_SHADOW: ReadonlySet<string> = noShadowKeys(PALETTE);
 
-const GENERATORS: Record<TextureName, (aniso: number) => TexturePair> = {
+/** The procedural texture generators, by name (also used by scripts/bake-textures.mjs). */
+export const GENERATORS: Record<TextureName, (aniso: number) => TexturePair> = {
   stucco: stuccoTexture,
   siding: sidingTexture,
   plinth: plinthTexture,
@@ -23,7 +25,12 @@ const GENERATORS: Record<TextureName, (aniso: number) => TexturePair> = {
   zellige: zelligeTexture,
 };
 
-/** Build every material in `palette` (default: the building's). Shared textures are generated once per name and tile size. */
+/** Names of the textures a palette uses. */
+export function textureNames(palette: Record<string, MaterialSpec>): TextureName[] {
+  return [...new Set(Object.values(palette).flatMap((s) => (s.texture ? [s.texture] : [])))];
+}
+
+/** Build every material in `palette` (default: the building's). Shared textures are made once per name and tile size. */
 export function createMaterials(aniso: number, palette: Record<string, MaterialSpec> = PALETTE): Materials {
   const base = new Map<TextureName, TexturePair | null>();
   const scaled = new Map<string, { map: THREE.Texture; bump?: THREE.Texture }>();
@@ -31,7 +38,8 @@ export function createMaterials(aniso: number, palette: Record<string, MaterialS
   const textures = (name: TextureName, tile?: number) => {
     if (!base.has(name)) {
       try {
-        base.set(name, GENERATORS[name](aniso));
+        // pre-rendered copy if the page preloaded one (bakedTextures.ts), else generate it now
+        base.set(name, bakedTexturePair(name, aniso) ?? GENERATORS[name](aniso));
       } catch (err) {
         // Optional detail: keep the model working with plain colours.
         console.warn(`Texture "${name}" unavailable, using plain colour`, err);

@@ -105,6 +105,8 @@ interface DoorGeom {
   swing: 1 | -1;
   hinge: 0 | 1;
   entrance: boolean;
+  /** Opening angle (degrees). */
+  open: number;
 }
 
 /** Painted (or, at the entrance, timber) lining around a door opening, standing a few millimetres proud of both faces. */
@@ -130,7 +132,7 @@ function doorLeaf(bins: Bins, d: DoorGeom): void {
   const across = d.axis === "x" ? V(0, 0, 1) : V(1, 0, 0);
   const hingeA = d.hinge ? d.a1 - LINING - 0.003 : d.a0 + LINING + 0.003;
   const face = d.swing > 0 ? d.face1 : d.face0;
-  const th = THREE.MathUtils.degToRad(DOOR_OPEN);
+  const th = THREE.MathUtils.degToRad(d.open);
   const dir = along.clone().multiplyScalar((d.hinge ? -1 : 1) * Math.cos(th)).addScaledVector(across, d.swing * Math.sin(th));
   const origin = (d.axis === "x" ? V(hingeA, 0, face) : V(face, 0, hingeA)).addScaledVector(across, d.swing * (thick / 2 + 0.004));
   const f = Frame.facade(origin, dir, V(-dir.z, 0, dir.x));
@@ -146,7 +148,7 @@ function doorLeaf(bins: Bins, d: DoorGeom): void {
 }
 
 /** Doors in a wall: lining, leaf, and a threshold so the floor runs through the opening. */
-function doors(bins: Bins, w: WallSpec, exterior: boolean): void {
+function doors(bins: Bins, w: WallSpec, exterior: boolean, detail?: Detail): void {
   const ax = alongX(w);
   const face0 = ax ? w.z0 : w.x0;
   const face1 = ax ? w.z1 : w.x1;
@@ -161,9 +163,41 @@ function doors(bins: Bins, w: WallSpec, exterior: boolean): void {
     if (ax) planBox(bins, key, o.a0, o.a1, SLAB_TOP, top, t0, t1);
     else planBox(bins, key, t0, t1, SLAB_TOP, top, o.a0, o.a1);
     if (o.kind !== "door") continue;
-    const d: DoorGeom = { axis: ax ? "x" : "z", a0: o.a0, a1: o.a1, face0, face1, swing: o.swing, hinge: o.hinge, entrance: !!o.entrance || exterior };
+    const open = detail?.doorAngle?.(w.name, o.a0) ?? DOOR_OPEN;
+    const d: DoorGeom = { axis: ax ? "x" : "z", a0: o.a0, a1: o.a1, face0, face1, swing: o.swing, hinge: o.hinge, entrance: !!o.entrance || exterior, open };
     doorLining(bins, d);
     doorLeaf(bins, d);
+  }
+}
+
+/**
+ * Closed cupboard front as separate doors (finer models): leaves about 0.55 m wide with
+ * 4 mm shadow gaps, and a slim brass pull on each face beside the meeting edge of each pair.
+ */
+function cupboardFront(bins: Bins, r: Rect): void {
+  const ax = alongX(r);
+  const a0 = ax ? r.x0 : r.z0;
+  const a1 = ax ? r.x1 : r.z1;
+  const t0 = ax ? r.z0 : r.x0;
+  const t1 = ax ? r.z1 : r.x1;
+  const gap = 0.004;
+  const n = Math.max(1, Math.round((a1 - a0) / 0.55));
+  const leaf = (a1 - a0 - (n - 1) * gap) / n;
+  const box3 = (key: string, b0: number, b1: number, v0: number, v1: number, c0: number, c1: number) =>
+    ax ? planBox(bins, key, b0, b1, v0, v1, c0, c1) : planBox(bins, key, c0, c1, v0, v1, b0, b1);
+  for (let i = 0; i < n; i++) {
+    const b0 = a0 + i * (leaf + gap);
+    const b1 = b0 + leaf;
+    box3("doorLeaf", b0, b1, FLOOR_Y + 0.003, FLOOR_Y + DOOR_H, t0, t1);
+    // pull beside the meeting edge (a single leaf: at its far edge)
+    const edge = i % 2 === 0 && i < n - 1 ? b1 - 0.05 : b0 + 0.05;
+    // bar 18–30 mm proud of each face, on two standoffs
+    for (const [face, out] of [[t1, 1], [t0, -1]]) {
+      const near = face + out * 0.018;
+      const far = face + out * 0.03;
+      box3("brass", edge - 0.006, edge + 0.006, FLOOR_Y + 0.85, FLOOR_Y + 1.15, Math.min(near, far), Math.max(near, far));
+      for (const v of [0.88, 1.12]) box3("brass", edge - 0.004, edge + 0.004, FLOOR_Y + v - 0.004, FLOOR_Y + v + 0.004, Math.min(face, near), Math.max(face, near));
+    }
   }
 }
 
@@ -226,12 +260,15 @@ export function buildApartment(layout: Layout, materials: Materials, detail?: De
   }
   bins.section("Windows", () => layout.exterior.forEach((w) => glazing(ctx, w)));
   bins.section("Doors", () => {
-    layout.exterior.forEach((w) => doors(bins, w, true));
-    layout.interior.forEach((w) => doors(bins, w, false));
+    layout.exterior.forEach((w) => doors(bins, w, true, detail));
+    layout.interior.forEach((w) => doors(bins, w, false, detail));
   });
   if (layout.fronts?.length) {
     bins.section("Fronts", () => {
-      for (const r of layout.fronts!) planBox(bins, "doorLeaf", r.x0, r.x1, FLOOR_Y, FLOOR_Y + DOOR_H, r.z0, r.z1);
+      for (const r of layout.fronts!) {
+        if (detail?.fine) cupboardFront(bins, r);
+        else planBox(bins, "doorLeaf", r.x0, r.x1, FLOOR_Y, FLOOR_Y + DOOR_H, r.z0, r.z1);
+      }
     });
   }
   if (layout.balconies?.length) {

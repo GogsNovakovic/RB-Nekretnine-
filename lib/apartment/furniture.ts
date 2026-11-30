@@ -99,6 +99,7 @@ export const splash = (wall: string, side: 1 | -1, a0: number, a1: number, key: 
 /* ------------------------------------------------------------------ primitives */
 
 class Piece {
+  readonly fine: boolean;
   readonly hw: number;
   readonly hd: number;
 
@@ -110,6 +111,7 @@ class Piece {
     readonly rand: () => number,
     private readonly detail: Detail = {},
   ) {
+    this.fine = !!detail.fine;
     this.hw = w / 2;
     this.hd = d / 2;
   }
@@ -169,7 +171,7 @@ class Piece {
 
   /** Low-poly ellipsoid (foliage, fruit, cushions of moss). */
   blob(key: K, u: number, v: number, w: number, ru: number, rv: number, rw: number, detail = 1): void {
-    if (this.detail.leaves && (key === "leaf" || key === "oliveLeaf")) return this.leaves(key, u, v, w, ru, rv, rw);
+    if (this.detail.fine && (key === "leaf" || key === "oliveLeaf")) return this.leaves(key, u, v, w, ru, rv, rw);
     const g = new THREE.IcosahedronGeometry(1, detail);
     g.scale(ru, rv, rw);
     g.translate(u, v, w);
@@ -358,11 +360,40 @@ function rail(p: Piece, o: Extract<Spec, { kind: "rail" }>): void {
     const long = p.rand() < 0.3;
     const len = long ? 1.05 + p.rand() * 0.2 : 0.62 + p.rand() * 0.25;
     const dd = 0.4 + p.rand() * 0.08;
-    p.soft(o.clothes[k % o.clothes.length], u - t / 2, u + t / 2, 1.62 - len, 1.62, -Math.min(dd, p.d) / 2, Math.min(dd, p.d) / 2, 0.01, 1);
+    if (p.fine) garment(p, o.clothes[k % o.clothes.length], u, t, len, Math.min(dd, p.d));
+    else p.soft(o.clothes[k % o.clothes.length], u - t / 2, u + t / 2, 1.62 - len, 1.62, -Math.min(dd, p.d) / 2, Math.min(dd, p.d) / 2, 0.01, 1);
     u += t + 0.03 + p.rand() * 0.03;
     k += 1 + Math.floor(p.rand() * 2);
   }
   for (let b = -hw + 0.08; b + 0.32 < hw - 0.05; b += 0.42) p.soft("rattan", b, b + 0.32, 1.77, 1.95, -hd + 0.05, hd - 0.05, 0.02, 1);
+}
+
+/**
+ * A garment on a hanger (finer models): shoulders sloping from the hook, a body that
+ * flares a little to the hem, soft bevelled edges, turned slightly on the rail.
+ */
+function garment(p: Piece, key: K, u: number, t: number, len: number, depth: number): void {
+  const W = depth / 2;
+  const top = 1.6;
+  const hem = top - len;
+  const s = new THREE.Shape();
+  s.moveTo(-0.035, top);
+  s.lineTo(0.035, top);
+  s.quadraticCurveTo(W * 0.7, top - 0.015, W, top - 0.085);
+  s.lineTo(W * 0.95, top - 0.24);
+  s.lineTo(W * (len > 0.9 ? 1.08 : 1.0), hem);
+  s.lineTo(-W * (len > 0.9 ? 1.08 : 1.0), hem);
+  s.lineTo(-W * 0.95, top - 0.24);
+  s.lineTo(-W, top - 0.085);
+  s.quadraticCurveTo(-W * 0.7, top - 0.015, -0.035, top);
+  const bev = Math.min(0.009, t * 0.3);
+  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.004, t - 2 * bev), bevelEnabled: true, bevelThickness: bev, bevelSize: bev * 0.8, bevelSegments: 2, curveSegments: 6 });
+  g.translate(0, 0, -(t - 2 * bev) / 2);
+  g.rotateY(Math.PI / 2 + (p.rand() - 0.5) * 0.25);
+  g.translate(u, 0, 0);
+  p.add(key, g);
+  // hanger hook over the rail
+  p.tube("steel", [[u, top - 0.005, 0], [u, 1.655, 0], [u, 1.668, 0.014], [u, 1.655, 0.026]], 0.0025, 6);
 }
 
 /* ---------------------------------------------------------------------- living */

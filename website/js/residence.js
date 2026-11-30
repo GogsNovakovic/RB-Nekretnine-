@@ -214,9 +214,14 @@
     s.src = V.script || "js/viewer.js";
     s.async = true;
     s.onload = function () {
-      // building the model takes a moment of main-thread time: let the page paint first
-      if (window.requestIdleCallback) window.requestIdleCallback(mount, { timeout: 600 });
-      else setTimeout(mount, 30);
+      // pre-rendered textures first (decoded off the main thread); building the model still takes
+      // a moment of main-thread time, so let the page paint first
+      var BV = window.BuildingViewer;
+      var textures = BV && BV.preload ? BV.preload(plan.model, { textureBase: V.textures }) : Promise.resolve();
+      textures.then(function () {
+        if (window.requestIdleCallback) window.requestIdleCallback(mount, { timeout: 600 });
+        else setTimeout(mount, 30);
+      });
     };
     s.onerror = function () { fail("script"); };
     doc.head.appendChild(s);

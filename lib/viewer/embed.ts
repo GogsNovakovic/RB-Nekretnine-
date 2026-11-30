@@ -9,9 +9,15 @@
  *   const a = BuildingViewer.mountViewer(element, { model: "apartment", labels: [{ text: "Kitchen", detail: "5.38 × 2.34 m", position: [8.2, 0.35, 1.2] }] });
  *   a.setView("plan"); a.zoomBy(0.8); a.setLabels(false);
  *
+ *   // optional, before mounting: fetch the pre-rendered textures instead of generating them in the page
+ *   BuildingViewer.preload("building", { textureBase: "assets/textures/" }).then(() => BuildingViewer.mountViewer(element));
+ *
  * The viewer fills `container` (give it a size and a position) and renders only when something changes.
  */
+import { preloadTextures } from "../building/bakedTextures";
+import { textureNames } from "../building/materials";
 import { createViewer, type ViewAngles, type ViewerLabel } from "./createViewer";
+import { MODELS } from "./models";
 
 export interface MountOptions {
   /** "building" (default) or "apartment". */
@@ -49,11 +55,28 @@ export interface MountedViewer {
   dispose(): void;
 }
 
+export interface PreloadOptions {
+  /** URL of the pre-rendered textures (scripts/bake-textures.mjs), ending in "/", e.g. "assets/textures/". */
+  textureBase?: string;
+}
+
+/**
+ * Download and decode a model's pre-rendered textures before mountViewer, so mounting does not
+ * generate them on the main thread. Never rejects: anything missing is generated at mount.
+ */
+export function preload(model = "building", options: PreloadOptions = {}): Promise<void> {
+  const def = MODELS[model] ?? MODELS.building;
+  if (!options.textureBase) return Promise.resolve();
+  return preloadTextures(textureNames(def.palette), options.textureBase);
+}
+
 /** Throws if WebGL or the model cannot be created, so callers can fall back to a static picture. */
 export function mountViewer(container: HTMLElement, options: MountOptions = {}): MountedViewer {
   let failure: string | null = null;
   const viewer = createViewer(container, {
     ...options,
+    // production: do not wait for the GPU to confirm each shader (the shaders are fixed and tested)
+    checkShaderErrors: false,
     onError: (reason) => {
       failure = reason;
       options.onError?.(reason);

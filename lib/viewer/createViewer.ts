@@ -76,6 +76,11 @@ export interface ViewerOptions {
   onError?: (reason: "webgl" | "build" | "context-lost") => void;
   /** First user interaction (used to fade the gesture hint). */
   onInteract?: () => void;
+  /**
+   * Check every shader for compile errors (default true). Each check waits for the GPU to finish
+   * building that shader, which blocks the page; the website bundle turns it off.
+   */
+  checkShaderErrors?: boolean;
 }
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -107,6 +112,7 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
   let pixelRatio = Math.min(window.devicePixelRatio || 1, maxDpr);
   renderer.setPixelRatio(pixelRatio);
   renderer.setClearColor(0x000000, 0);
+  renderer.debug.checkShaderErrors = opts.checkShaderErrors !== false;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = TONE[R.toneMapping];
   renderer.toneMappingExposure = R.exposure;
@@ -290,8 +296,10 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
   let lastFrame = 0;
   let lastMean: number | null = null;
 
+  /** False until the shaders are compiled (see the end of createViewer); no frame is drawn before. */
+  let compiled = false;
   const requestRender = () => {
-    if (raf || disposed || !onScreen || document.hidden) return;
+    if (raf || disposed || !compiled || !onScreen || document.hidden) return;
     raf = requestAnimationFrame(frame);
   };
 
@@ -503,7 +511,15 @@ export function createViewer(container: HTMLElement, opts: ViewerOptions = {}): 
   canvas.addEventListener("webglcontextlost", onLost);
   canvas.addEventListener("webglcontextrestored", onRestored);
 
-  requestRender();
+  // Compile the shaders before the first frame, in the background where the browser supports it
+  // (KHR_parallel_shader_compile), so the first frame does not hold up the page while they build.
+  renderer
+    .compileAsync(scene, camera)
+    .catch(() => undefined)
+    .then(() => {
+      compiled = true;
+      requestRender();
+    });
 
   return {
     canvas,

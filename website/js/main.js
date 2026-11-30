@@ -242,6 +242,7 @@
       section.classList.add("is-static");
       stage.classList.remove("is-unlocked", "is-waiting");
       stage.style.setProperty("--p", "0");
+      stage.style.setProperty("--wipe", "0px");
       title.textContent = "The building";
       setStatus("");
     };
@@ -280,16 +281,28 @@
       var s = doc.createElement("script");
       s.src = V.script || "js/viewer.js";
       s.async = true;
-      // building the model takes a moment of main-thread time: do it between frames, not mid-scroll
+      // first the pre-rendered textures (downloaded and decoded off the main thread), then the
+      // model, which still takes a moment of main-thread time: between frames, not mid-scroll
       s.onload = function () {
-        if (window.requestIdleCallback) window.requestIdleCallback(mount, { timeout: 1200 });
-        else setTimeout(mount, 60);
+        var BV = window.BuildingViewer;
+        var textures = BV && BV.preload ? BV.preload("building", { textureBase: V.textures }) : Promise.resolve();
+        textures.then(function () {
+          if (window.requestIdleCallback) window.requestIdleCallback(mount, { timeout: 1200 });
+          else setTimeout(mount, 60);
+        });
       };
       s.onerror = function () { fail("script"); };
       doc.head.appendChild(s);
     };
 
-    var measure = function () { extra = Math.max(1, section.offsetHeight - stage.offsetHeight); };
+    var plate = $(".reveal__plate");
+    var photoH = 0;
+    var wipe = -1;
+    var measure = function () {
+      extra = Math.max(1, section.offsetHeight - stage.offsetHeight);
+      photoH = plate ? plate.offsetHeight : 0;
+      wipe = -1;
+    };
 
     var unlock = function () {
       unlocked = true;
@@ -317,6 +330,9 @@
       var ready = state === "ready";
       var pe = ready ? p : 0;
       stage.style.setProperty("--p", pe.toFixed(4));
+      // the photo wipe (styles.css, .reveal__wipe), in whole pixels so the photo stays sharp
+      var w = Math.round(pe * 1.24 * photoH);
+      if (w !== wipe) { wipe = w; stage.style.setProperty("--wipe", w + "px"); }
       stage.classList.toggle("is-waiting", !ready && p > 0.02);
       setStatus(!ready && p > 0.02 ? "Loading the 3D model…" : "");
       if (!ready) return;
