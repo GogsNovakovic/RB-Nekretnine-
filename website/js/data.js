@@ -72,6 +72,9 @@ window.SITE_DATA = {
      the inside top-left corner of the drawing: x to the right, z down the drawing. `minor` rooms are
      labelled in 3D only once you zoom in. */
   floorPlans: {
+    /* image: the furnished floor-plan picture shown on the stage, from "Apartment floor plan/Type X.png"
+       (npm run plan:images makes the web copies); background matches the picture's edges. A type
+       without an image shows the interactive 3D model instead (model, view, and the viewer below). */
     /* Opening view ("start", "plan" or { azimuth, elevation }; a type's own `view` wins), share of
        the stage the plan fills and a small upward shift that keeps it clear of the toolbar. */
     viewer: { view: "start", fitMargin: 0.86, viewShift: [0, -0.04] },
@@ -88,6 +91,7 @@ window.SITE_DATA = {
         summary: "One bedroom with walk-in wardrobe, open kitchen and living room, full-length balcony and a private staircase",
         model: "apartment-one-bed",
         source: "Plan 4",
+        image: { src: "assets/img/plan-a-1448.webp", srcset: "assets/img/plan-a-960.webp 960w, assets/img/plan-a-1448.webp 1448w", width: 1448, height: 1086, background: "#222124" },
         tour: { video: "assets/video/tour-a.mp4", poster: "assets/video/tour-a.jpg" },
         view: { azimuth: -24, elevation: 54 }, // from the front-left, so the balcony shows
         rooms: [
@@ -105,6 +109,7 @@ window.SITE_DATA = {
         summary: "Two bedrooms and two bathrooms, open kitchen, dining and living room with a fireplace, recessed balcony",
         model: "apartment-two-bed",
         source: "Plans 1–3",
+        image: { src: "assets/img/plan-b-1448.webp", srcset: "assets/img/plan-b-960.webp 960w, assets/img/plan-b-1448.webp 1448w", width: 1448, height: 1086, background: "#2a2628" },
         tour: { video: "assets/video/tour-b.mp4", poster: "assets/video/tour-b.jpg" },
         rooms: [
           { name: "Living room", size: "5.37 × 4.57 m", at: [7.9, 6.5] },
@@ -124,6 +129,7 @@ window.SITE_DATA = {
         summary: "Three bedrooms and two bathrooms, master suite with walk-in wardrobe, open kitchen, dining and living room, laundry and a covered porch",
         model: "apartment-three-bed",
         source: "Plan 5",
+        image: { src: "assets/img/plan-c-1448.webp", srcset: "assets/img/plan-c-960.webp 960w, assets/img/plan-c-1448.webp 1448w", width: 1448, height: 1086, background: "#1b2231" },
         tour: { video: "assets/video/tour-c.mp4", poster: "assets/video/tour-c.jpg" },
         view: { azimuth: 64, elevation: 50 }, // from the right side: the long plan runs across the stage
         rooms: [

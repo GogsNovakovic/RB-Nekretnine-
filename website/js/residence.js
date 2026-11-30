@@ -49,7 +49,8 @@
   var plan = (FP.types || {})[r.plan] || null;
 
   renderUnit();
-  initViewer();
+  if (plan && plan.image) showPlanImage();
+  else initViewer();
   initTour();
   renderRooms();
   renderLocator();
@@ -147,6 +148,31 @@
       var sel = $("#f-residence");
       if (sel && RB.byId[ask.getAttribute("data-ask")]) sel.value = ask.getAttribute("data-ask");
     });
+  }
+
+  /* ======================================================= floor-plan picture */
+  /* The furnished floor plan of the type, from "Apartment floor plan/". No 3D viewer is loaded. */
+  function showPlanImage() {
+    var stage = $(".unit__stage");
+    var im = plan.image;
+    stage.classList.add("is-image");
+    if (im.background) stage.style.setProperty("--plan-bg", im.background);
+    var img = doc.createElement("img");
+    img.className = "unit__plan";
+    img.width = im.width || 1448;
+    img.height = im.height || 1086;
+    if (im.srcset) {
+      img.srcset = im.srcset;
+      img.sizes = "(min-width: 1024px) 66vw, 100vw";
+    }
+    img.src = im.src;
+    img.alt = plan.name + " floor plan, furnished: " + lowerFirst(plan.summary || "") + ".";
+    img.decoding = "async";
+    img.draggable = false;
+    img.setAttribute("fetchpriority", "high"); // the largest picture above the fold
+    $("#unit-viewer").appendChild(img);
+    var help = $("#viewer-help");
+    if (help) help.hidden = true; // it explains the 3D controls
   }
 
   /* ============================================================ 3D floor plan */

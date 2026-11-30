@@ -8,6 +8,7 @@
     "build": "next build",
     "build:viewer": "node scripts/build-viewer.mjs",
     "bake:textures": "node scripts/bake-textures.mjs",
+    "plan:images": "node scripts/plan-images.mjs",
     "dev:viewer": "next dev -p 3002",
     "start:viewer": "next start -p 3002",
     "lint": "eslint",

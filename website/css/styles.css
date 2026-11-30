@@ -1073,6 +1073,22 @@ main:focus { outline: none; }
 .unit__wheel { top: 50%; transform: translate(-50%, -50%); padding: 12px 18px; font-size: 0.8125rem; background: rgba(0, 15, 38, 0.84); }
 .unit__wheel.is-shown { opacity: 1; visibility: visible; transition: opacity 0.2s, visibility 0s; }
 
+/* floor-plan picture (residence.js → showPlanImage): on its own background colour, clear of the tour button */
+.unit__stage.is-image .unit__backdrop { background: var(--plan-bg, var(--c-night)); }
+.unit__stage.is-image .unit__viewer { inset: 64px 16px 16px; display: grid; place-items: center; container-type: size; }
+/* as large as fits, in the picture's own proportions (4:3), so the feathered edge sits on the picture's edge */
+.unit__plan {
+  width: min(100cqw, 100cqh * 4 / 3); height: auto; aspect-ratio: 4 / 3;
+  /* the pictures darken towards their corners: a soft edge hides the step to the flat stage colour */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 1.2%, #000 98.8%, transparent), linear-gradient(180deg, transparent, #000 1.2%, #000 98.8%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 1.2%, #000 98.8%, transparent), linear-gradient(180deg, transparent, #000 1.2%, #000 98.8%, transparent);
+  mask-composite: intersect;
+  user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
+}
+/* the picture carries its own "Type A · approx. 68 m²" label */
+.unit__stage.is-image .unit__caption { display: none; }
+
 /* "3D Apartment Tour" (opens the tour pop-up below), top right of the stage */
 .unit__tour {
   position: absolute; right: 12px; top: 12px; z-index: 2;
