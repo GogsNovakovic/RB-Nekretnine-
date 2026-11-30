@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Residence · RB Residences</title>
-<meta name="description" content="Explore this RB Residences home: the furnished floor plan, a 3D apartment tour, every room and its size, and arrange a private viewing.">
+<meta name="description" content="Explore this RB Residences home: zoom into the furnished floor plan, rotate the 3D model, take the 3D apartment tour, see every room and its size, and arrange a private viewing.">
 <meta name="theme-color" content="#000F26">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000F26'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia,Times,serif' font-size='30' font-weight='700' fill='%23C5A169'%3ERB%3C/text%3E%3C/svg%3E">
 <script>
@@ -43,6 +43,8 @@
   <symbol id="i-plan" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 11h7M11 4v4M11 11v3M15 13v7M15 13h5"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="1"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17.5l5-4.5 3.5 3 3-2.5 4.5 4"/></symbol>
+  <symbol id="i-orbit" viewBox="0 0 24 24"><path d="M12 3.5v17"/><path d="M18.6 9.6c1.5.7 2.4 1.5 2.4 2.4 0 2.2-4 4-9 4s-9-1.8-9-4 4-4 9-4"/><path d="M10.4 6.4 12 8l-1.6 1.6"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10.2 8.6v6.8l5.4-3.4z"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="7" y="3.5" width="10" height="17" rx="5"/><path d="M12 7.5v3"/></symbol>
@@ -95,25 +97,27 @@
 
       <div class="unit__stage" id="floor-plan">
         <div class="unit__backdrop" aria-hidden="true"></div>
+        <div class="unit__picture" id="unit-picture" tabindex="0" aria-describedby="viewer-help"></div>
         <div class="unit__viewer" id="unit-viewer"></div>
         <p class="unit__caption" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg>3D floor plan<span class="unit__caption-type"> · <span data-u="planName"></span></span></p>
         <button class="btn btn--gold btn--sm unit__tour" type="button" aria-haspopup="dialog" aria-controls="tour" hidden><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span data-u="tourLabel">3D Apartment Tour</span></button>
         <p class="unit__status" role="status"></p>
-        <p class="unit__hint" aria-hidden="true"><span class="unit__hint-fine">Drag to rotate · <span data-u="zoomKey">Ctrl</span> + scroll to zoom · Right-drag to pan</span><span class="unit__hint-touch">Drag to rotate · Pinch to zoom · Two fingers to pan</span></p>
+        <p class="unit__hint" aria-hidden="true"><span class="unit__hint-fine"></span><span class="unit__hint-touch"></span></p>
         <p class="unit__wheel" aria-hidden="true">Hold <span data-u="zoomKey">Ctrl</span> and scroll to zoom</p>
-        <div class="unit__tools" role="group" aria-label="3D floor plan view" hidden>
-          <div class="tools__seg">
-            <button class="tool" type="button" data-view="start" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg><span>3D</span></button>
-            <button class="tool" type="button" data-view="plan" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-plan"/></svg><span>Plan</span></button>
+        <div class="unit__tools" role="group" aria-label="Floor plan view" hidden>
+          <div class="tools__seg tools__modes" role="group" aria-label="Show">
+            <button class="tool" type="button" data-mode="picture" aria-pressed="true" title="Floor-plan picture"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg><span>Picture</span></button>
+            <button class="tool" type="button" data-mode="model" aria-pressed="false" title="Interactive 3D model"><svg class="icon" aria-hidden="true"><use href="#i-cube"/></svg><span>3D model</span></button>
           </div>
-          <span class="tools__sep" aria-hidden="true"></span>
-          <button class="tool tool--icon" type="button" data-zoom="0.72" aria-label="Zoom in" title="Zoom in"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
-          <button class="tool tool--icon" type="button" data-zoom="1.38" aria-label="Zoom out" title="Zoom out"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <span class="tools__sep tools__modes-sep" aria-hidden="true"></span>
+          <button class="tool tool--icon" type="button" data-act="rotate" aria-label="Rotate the 3D model" title="Rotate"><svg class="icon" aria-hidden="true"><use href="#i-orbit"/></svg></button>
+          <button class="tool tool--icon" type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          <button class="tool tool--icon" type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
           <button class="tool tool--icon" type="button" data-act="reset" aria-label="Reset the view" title="Reset the view"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg></button>
-          <span class="tools__sep" aria-hidden="true"></span>
-          <button class="tool" type="button" data-act="labels" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg><span>Rooms</span></button>
+          <span class="tools__sep tools__model-only" aria-hidden="true"></span>
+          <button class="tool tools__model-only" type="button" data-act="labels" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg><span>Rooms</span></button>
         </div>
-        <p class="sr-only" id="viewer-help">Interactive 3D floor plan. Drag or use the arrow keys to rotate and tilt. Hold Control or Command and scroll, pinch, or press plus and minus to zoom. Right-drag or drag with two fingers to pan. Double-click, double-tap, or press R to reset the view. The rooms and their sizes are also listed below.</p>
+        <p class="sr-only" id="viewer-help"></p>
       </div>
 
       <div class="unit__details">

@@ -49,8 +49,7 @@
   var plan = (FP.types || {})[r.plan] || null;
 
   renderUnit();
-  if (plan && plan.image) showPlanImage();
-  else initViewer();
+  initStage();
   initTour();
   renderRooms();
   renderLocator();
@@ -150,144 +149,341 @@
     });
   }
 
-  /* ======================================================= floor-plan picture */
-  /* The furnished floor plan of the type, from "Apartment floor plan/". No 3D viewer is loaded. */
-  function showPlanImage() {
+  /* ========================================================= floor-plan stage */
+  /* Two ways to look at the type, switched in the toolbar:
+     - Picture: the furnished floor-plan picture from "Apartment floor plan/". It zooms with the
+       buttons, Ctrl / ⌘ + scroll, a pinch or a double-click, and pans by dragging once zoomed.
+     - 3D model: the interactive model (js/viewer.js, downloaded on first use). It rotates by dragging
+       or with the rotate button, zooms, and labels the rooms.
+     The picture shows first. A type without a picture, or a browser without WebGL, gets one of them. */
+  function initStage() {
     var stage = $(".unit__stage");
-    var im = plan.image;
-    stage.classList.add("is-image");
-    if (im.background) stage.style.setProperty("--plan-bg", im.background);
-    var img = doc.createElement("img");
-    img.className = "unit__plan";
-    img.width = im.width || 1448;
-    img.height = im.height || 1086;
-    if (im.srcset) {
-      img.srcset = im.srcset;
-      img.sizes = "(min-width: 1024px) 66vw, 100vw";
-    }
-    img.src = im.src;
-    img.alt = plan.name + " floor plan, furnished: " + lowerFirst(plan.summary || "") + ".";
-    img.decoding = "async";
-    img.draggable = false;
-    img.setAttribute("fetchpriority", "high"); // the largest picture above the fold
-    $("#unit-viewer").appendChild(img);
-    var help = $("#viewer-help");
-    if (help) help.hidden = true; // it explains the 3D controls
-  }
-
-  /* ============================================================ 3D floor plan */
-  function initViewer() {
-    var stage = $(".unit__stage");
-    var host = $("#unit-viewer");
-    var status = $(".unit__status");
     var tools = $(".unit__tools");
+    var status = $(".unit__status");
     var wheelTip = $(".unit__wheel");
-    var V = D.viewer || {};
-    var viewer = null;
-    var failed = false;
+    var help = $("#viewer-help");
+    var hintFine = $(".unit__hint-fine");
+    var hintTouch = $(".unit__hint-touch");
     var mac = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
-    (U.zoomKey || []).forEach(function (el) { el.textContent = mac ? "⌘" : "Ctrl"; });
+    var key = mac ? "⌘" : "Ctrl";
+    (U.zoomKey || []).forEach(function (el) { el.textContent = key; });
 
-    var setStatus = function (text) { status.textContent = text; stage.classList.toggle("has-status", !!text); };
-    var fail = function (reason) {
-      if (failed) return;
-      failed = true;
-      console.warn("RB Residences: 3D floor plan unavailable (" + reason + ").");
-      if (viewer) { try { viewer.dispose(); } catch (e) { /* already gone */ } viewer = null; }
+    var hasPicture = !!(plan && plan.image);
+    var canModel = !!(plan && plan.model) && RB.hasWebGL2();
+    var mode = null;
+    var picture = null;
+    var model = null; // made on first use
+    var hinted = {};  // modes whose gesture hint has been dismissed
+
+    var HINTS = {
+      picture: { fine: key + " + scroll or double-click to zoom · Drag to move", touch: "Pinch or double-tap to zoom · Drag to move" },
+      model: { fine: "Drag to rotate · " + key + " + scroll to zoom · Right-drag to pan", touch: "Drag to rotate · Pinch to zoom · Two fingers to pan" },
+    };
+    var HELP = {
+      picture: "Floor-plan picture. Press plus or minus to zoom, the arrow keys to move around a zoomed picture, and 0 to reset. You can also hold Control or Command and scroll, pinch, or double-click to zoom, and drag to move. Switch to the 3D model to rotate the residence. The rooms and their sizes are also listed below.",
+      model: "Interactive 3D model. Drag or use the arrow keys to rotate and tilt. Hold Control or Command and scroll, pinch, or press plus and minus to zoom. Right-drag or drag with two fingers to pan. Double-click, double-tap, or press R to reset the view. The rooms and their sizes are also listed below.",
+    };
+
+    function setStatus(text) {
+      status.textContent = text;
+      stage.classList.toggle("has-status", !!text);
+    }
+
+    if (!hasPicture && !canModel) {
       stage.classList.add("is-failed");
-      tools.hidden = true;
-      setStatus(reason === "webgl"
+      setStatus(plan && plan.model
         ? "This browser cannot show the 3D floor plan. Every room and its size is listed below."
-        : "The 3D floor plan could not be loaded. Every room and its size is listed below.");
-    };
+        : "The floor plan is not available yet. Every room and its size is listed below.");
+      return;
+    }
 
-    if (!RB.hasWebGL2()) return fail("webgl");
-    setStatus("Loading the 3D floor plan…");
+    // the Picture / 3D model switch only when both work; rotating needs the model
+    if (!hasPicture || !canModel) $$(".tools__modes, .tools__modes-sep", tools).forEach(function (el) { el.hidden = true; });
+    if (!canModel) $$('[data-act="rotate"]', tools).forEach(function (el) { el.hidden = true; });
 
-    if (!plan || !plan.model) return fail("plan");
-    var rooms = plan.rooms || [];
-    var mount = function () {
-      if (!window.BuildingViewer || !window.BuildingViewer.mountViewer) return fail("script");
-      try {
-        var FV = FP.viewer || {};
-        viewer = window.BuildingViewer.mountViewer(host, {
-          model: plan.model,
-          view: plan.view || FV.view,
-          fitMargin: FV.fitMargin,
-          viewShift: FV.viewShift,
-          // the page keeps scrolling under the wheel; Ctrl / ⌘ + wheel, pinch and the buttons zoom
-          wheelZoom: false,
-          // labels float at about table height, so walls in front of a room hide them less often
-          labels: rooms.map(function (rm) { return { text: rm.name, detail: rm.size, minor: !!rm.minor, position: [rm.at[0], 0.9, rm.at[1]] }; }),
-          onReady: function () {
-            if (failed) return;
-            setStatus("");
-            tools.hidden = false;
-            stage.classList.add("is-ready");
-          },
-          onError: fail,
-          onInteract: function () {
-            stage.classList.add("hint-done");
-            setPressed(null);
-          },
-        });
-        viewer.canvas.setAttribute("aria-describedby", "viewer-help");
-      } catch (err) {
-        fail(err && err.message ? err.message : "mount");
-      }
-    };
+    function refresh() {
+      var ready = mode === "picture" ? !!(picture && picture.ready) : !!(model && model.ready);
+      var failed = mode === "model" && !!(model && model.failed);
+      stage.classList.toggle("is-ready", ready);
+      stage.classList.toggle("is-failed", failed);
+      setStatus(mode === "model" && model ? model.status : picture && picture.status || "");
+    }
+    function interacted() {
+      hinted[mode] = true;
+      stage.classList.add("hint-done");
+    }
+    function setMode(m) {
+      if (m === mode) return;
+      mode = m;
+      stage.classList.toggle("mode-picture", m === "picture");
+      stage.classList.toggle("mode-model", m === "model");
+      $$("[data-mode]", tools).forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-mode") === m ? "true" : "false"); });
+      hintFine.textContent = HINTS[m].fine;
+      hintTouch.textContent = HINTS[m].touch;
+      if (help) help.textContent = HELP[m];
+      stage.classList.toggle("hint-done", !!hinted[m]);
+      if (m === "model" && !model) model = initModel();
+      refresh();
+    }
 
-    var s = doc.createElement("script");
-    s.src = V.script || "js/viewer.js";
-    s.async = true;
-    s.onload = function () {
-      // pre-rendered textures first (decoded off the main thread); building the model still takes
-      // a moment of main-thread time, so let the page paint first
-      var BV = window.BuildingViewer;
-      var textures = BV && BV.preload ? BV.preload(plan.model, { textureBase: V.textures }) : Promise.resolve();
-      textures.then(function () {
-        if (window.requestIdleCallback) window.requestIdleCallback(mount, { timeout: 600 });
-        else setTimeout(mount, 30);
-      });
-    };
-    s.onerror = function () { fail("script"); };
-    doc.head.appendChild(s);
+    if (hasPicture) picture = initPicture();
+    setMode(hasPicture ? "picture" : "model");
+    tools.hidden = false;
 
     /* toolbar */
-    var viewButtons = $$("[data-view]", tools);
-    var setPressed = function (name) {
-      viewButtons.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-view") === name ? "true" : "false"); });
-    };
     tools.addEventListener("click", function (e) {
       var b = e.target.closest("button");
-      if (!b || !viewer) return;
-      stage.classList.add("hint-done");
-      if (b.hasAttribute("data-view")) {
-        var name = b.getAttribute("data-view");
-        // "3D" goes back to this floor plan's opening view
-        if (name === "start") viewer.reset();
-        else viewer.setView(name);
-        setPressed(name);
-      } else if (b.hasAttribute("data-zoom")) {
-        viewer.zoomBy(Number(b.getAttribute("data-zoom")));
-      } else if (b.getAttribute("data-act") === "reset") {
-        viewer.reset();
-        setPressed("start");
-      } else if (b.getAttribute("data-act") === "labels") {
-        var on = b.getAttribute("aria-pressed") !== "true";
-        b.setAttribute("aria-pressed", on ? "true" : "false");
-        viewer.setLabels(on);
+      if (!b) return;
+      if (b.hasAttribute("data-mode")) return setMode(b.getAttribute("data-mode"));
+      var act = b.getAttribute("data-act");
+      var zoom = b.getAttribute("data-zoom");
+      if (act === "rotate") {
+        // a picture cannot turn: switch to the model, then give it a quarter turn
+        if (mode !== "model") setMode("model");
+        model.whenReady(function (v) { v.orbitBy(90, 900); });
+      } else if (mode === "picture") {
+        if (zoom) picture.zoom(zoom === "in" ? 1.5 : 1 / 1.5);
+        else if (act === "reset") picture.reset();
+      } else if (model && model.viewer) {
+        if (zoom) model.viewer.zoomBy(zoom === "in" ? 0.72 : 1.38);
+        else if (act === "reset") model.viewer.reset();
+        else if (act === "labels") {
+          var on = b.getAttribute("aria-pressed") !== "true";
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+          model.viewer.setLabels(on);
+        }
       }
+      interacted();
     });
 
-    /* a plain wheel over the plan scrolls the page; say how to zoom instead */
+    /* a plain wheel over the stage scrolls the page; say how to zoom instead */
     var tipTimer = 0;
     stage.addEventListener("wheel", function (e) {
-      if (!viewer || e.ctrlKey || e.metaKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+      if (!stage.classList.contains("is-ready") || e.ctrlKey || e.metaKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+      if (e.target.closest && e.target.closest(".unit__tools, .unit__tour")) return;
       wheelTip.classList.add("is-shown");
       clearTimeout(tipTimer);
       tipTimer = setTimeout(function () { wheelTip.classList.remove("is-shown"); }, 1400);
     }, { capture: true, passive: true });
+
+    /* ---------------------------------------------------------- the picture */
+    function initPicture() {
+      var host = $("#unit-picture");
+      var im = plan.image;
+      var api = { ready: false, status: "" };
+      if (im.background) stage.style.setProperty("--plan-bg", im.background);
+
+      var img = doc.createElement("img");
+      img.className = "unit__plan";
+      img.width = im.width || 1448;
+      img.height = im.height || 1086;
+      if (im.srcset) {
+        img.srcset = im.srcset;
+        img.sizes = "(min-width: 1024px) 66vw, 100vw";
+      }
+      img.alt = plan.name + " floor plan, furnished: " + lowerFirst(plan.summary || "") + ".";
+      img.decoding = "async";
+      img.draggable = false;
+      img.setAttribute("fetchpriority", "high"); // the largest picture above the fold
+      img.addEventListener("load", function () { api.ready = true; refresh(); });
+      img.addEventListener("error", function () {
+        api.status = "The floor-plan picture could not be loaded. Every room and its size is listed below.";
+        refresh();
+      });
+      img.src = im.src;
+      host.appendChild(img);
+
+      // zoom s (1 = fitted) and offset x, y in px; the picture is centred in host and scales about its centre
+      var s = 1, x = 0, y = 0;
+      var MAX = 4;
+      function apply(animate) {
+        img.style.transition = animate && !reducedMotion ? "transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1)" : "none";
+        img.style.transform = s === 1 && !x && !y ? "" : "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px) scale(" + s.toFixed(4) + ")";
+        stage.classList.toggle("is-zoomed", s > 1.001);
+      }
+      // a zoomed picture can be moved until its edge meets the edge of the picture area, no further
+      function clampPan() {
+        var mx = Math.max(0, (img.offsetWidth * s - host.clientWidth) / 2);
+        var my = Math.max(0, (img.offsetHeight * s - host.clientHeight) / 2);
+        x = Math.max(-mx, Math.min(mx, x));
+        y = Math.max(-my, Math.min(my, y));
+      }
+      // zoom by f, keeping the point (px, py) (from the centre of host) where it is on screen
+      function zoomAt(f, px, py, animate) {
+        var s1 = Math.max(1, Math.min(MAX, s * f));
+        var k = s1 / s;
+        x = px - (px - x) * k;
+        y = py - (py - y) * k;
+        s = s1;
+        if (s === 1) { x = 0; y = 0; }
+        clampPan();
+        apply(animate);
+      }
+      function fromCentre(cx, cy) {
+        var b = host.getBoundingClientRect();
+        return [cx - (b.left + b.width / 2), cy - (b.top + b.height / 2)];
+      }
+      api.zoom = function (f) { zoomAt(f, 0, 0, true); };
+      api.reset = function () { s = 1; x = 0; y = 0; apply(true); };
+
+      // Ctrl / ⌘ + wheel and trackpad pinches (which arrive as Ctrl + wheel)
+      stage.addEventListener("wheel", function (e) {
+        if (mode !== "picture" || !(e.ctrlKey || e.metaKey) || !api.ready) return;
+        e.preventDefault();
+        var p = fromCentre(e.clientX, e.clientY);
+        var d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+        zoomAt(Math.exp(-Math.max(-200, Math.min(200, d)) * 0.0025), p[0], p[1], false);
+        interacted();
+      }, { passive: false });
+
+      // one pointer drags a zoomed picture; two pinch and drag
+      var pts = {};
+      var prev = null;
+      function gesture() {
+        var ids = Object.keys(pts);
+        if (!ids.length) return null;
+        var a = pts[ids[0]], b = pts[ids[1]] || a;
+        return { n: ids.length, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], dist: Math.hypot(a[0] - b[0], a[1] - b[1]) };
+      }
+      host.addEventListener("pointerdown", function (e) {
+        if (mode !== "picture" || !api.ready || (e.pointerType === "mouse" && e.button !== 0)) return;
+        pts[e.pointerId] = [e.clientX, e.clientY];
+        try { host.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
+        prev = gesture();
+      });
+      host.addEventListener("pointermove", function (e) {
+        if (!pts[e.pointerId]) return;
+        pts[e.pointerId] = [e.clientX, e.clientY];
+        var now = gesture();
+        if (prev && now.n === prev.n) {
+          if (now.n > 1 && prev.dist > 0) {
+            x += now.mid[0] - prev.mid[0];
+            y += now.mid[1] - prev.mid[1];
+            var p = fromCentre(now.mid[0], now.mid[1]);
+            zoomAt(now.dist / prev.dist, p[0], p[1], false);
+            interacted();
+          } else if (s > 1.001) {
+            x += now.mid[0] - prev.mid[0];
+            y += now.mid[1] - prev.mid[1];
+            clampPan();
+            apply(false);
+            stage.classList.add("is-dragging");
+            interacted();
+          }
+        }
+        prev = now;
+      });
+      function lift(e) {
+        if (!pts[e.pointerId]) return;
+        delete pts[e.pointerId];
+        prev = gesture();
+        if (!prev) stage.classList.remove("is-dragging");
+      }
+      host.addEventListener("pointerup", lift);
+      host.addEventListener("pointercancel", lift);
+
+      host.addEventListener("dblclick", function (e) {
+        if (mode !== "picture" || !api.ready) return;
+        if (s > 1.001) api.reset();
+        else {
+          var p = fromCentre(e.clientX, e.clientY);
+          zoomAt(2.5, p[0], p[1], true);
+        }
+        interacted();
+      });
+
+      host.addEventListener("keydown", function (e) {
+        if (e.altKey || e.ctrlKey || e.metaKey || !api.ready) return;
+        var step = 60;
+        if (e.key === "+" || e.key === "=") api.zoom(1.5);
+        else if (e.key === "-" || e.key === "_") api.zoom(1 / 1.5);
+        else if (e.key === "0" || e.key === "r" || e.key === "R") api.reset();
+        else if (s > 1.001 && /^Arrow/.test(e.key)) {
+          // arrows move the view, so the picture moves the other way
+          if (e.key === "ArrowLeft") x += step;
+          else if (e.key === "ArrowRight") x -= step;
+          else if (e.key === "ArrowUp") y += step;
+          else y -= step;
+          clampPan();
+          apply(true);
+        } else return;
+        e.preventDefault();
+        interacted();
+      });
+
+      // keep a zoomed picture inside its limits when the stage changes size
+      if (window.ResizeObserver) new ResizeObserver(function () { clampPan(); apply(false); }).observe(host);
+      return api;
+    }
+
+    /* --------------------------------------------------------- the 3D model */
+    function initModel() {
+      var host = $("#unit-viewer");
+      var V = D.viewer || {};
+      var api = { viewer: null, ready: false, failed: false, status: "Loading the 3D model…" };
+      var waiting = [];
+      api.whenReady = function (fn) {
+        if (api.ready) fn(api.viewer);
+        else if (!api.failed) waiting.push(fn);
+      };
+      function fail(reason) {
+        if (api.failed) return;
+        api.failed = true;
+        waiting = [];
+        console.warn("RB Residences: 3D floor plan unavailable (" + reason + ").");
+        if (api.viewer) { try { api.viewer.dispose(); } catch (e) { /* already gone */ } api.viewer = null; }
+        api.status = reason === "webgl"
+          ? "This browser cannot show the 3D model." + (hasPicture ? " The picture shows the whole residence." : "")
+          : "The 3D model could not be loaded." + (hasPicture ? " The picture shows the whole residence." : "");
+        refresh();
+      }
+      var rooms = plan.rooms || [];
+      function mount() {
+        if (!window.BuildingViewer || !window.BuildingViewer.mountViewer) return fail("script");
+        try {
+          var FV = FP.viewer || {};
+          api.viewer = window.BuildingViewer.mountViewer(host, {
+            model: plan.model,
+            view: plan.view || FV.view,
+            fitMargin: FV.fitMargin,
+            viewShift: FV.viewShift,
+            // the page keeps scrolling under the wheel; Ctrl / ⌘ + wheel, pinch and the buttons zoom
+            wheelZoom: false,
+            // labels float at about table height, so walls in front of a room hide them less often
+            labels: rooms.map(function (rm) { return { text: rm.name, detail: rm.size, minor: !!rm.minor, position: [rm.at[0], 0.9, rm.at[1]] }; }),
+            onReady: function () {
+              if (api.failed) return;
+              api.ready = true;
+              api.status = "";
+              refresh();
+              var todo = waiting;
+              waiting = [];
+              todo.forEach(function (fn) { fn(api.viewer); });
+            },
+            onError: fail,
+            onInteract: interacted,
+          });
+          api.viewer.canvas.setAttribute("aria-describedby", "viewer-help");
+        } catch (err) {
+          fail(err && err.message ? err.message : "mount");
+        }
+      }
+      var sc = doc.createElement("script");
+      sc.src = V.script || "js/viewer.js";
+      sc.async = true;
+      sc.onload = function () {
+        // pre-rendered textures first (decoded off the main thread), then let the page paint before building
+        var BV = window.BuildingViewer;
+        var textures = BV && BV.preload ? BV.preload(plan.model, { textureBase: V.textures }) : Promise.resolve();
+        textures.then(function () {
+          if (window.requestIdleCallback) window.requestIdleCallback(mount, { timeout: 600 });
+          else setTimeout(mount, 30);
+        });
+      };
+      sc.onerror = function () { fail("script"); };
+      doc.head.appendChild(sc);
+      return api;
+    }
   }
 
   /* ====================================================== 3D apartment tour */
