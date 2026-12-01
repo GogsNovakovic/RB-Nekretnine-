@@ -1074,7 +1074,8 @@ main:focus { outline: none; }
 .unit__wheel.is-shown { opacity: 1; visibility: visible; transition: opacity 0.2s, visibility 0s; }
 
 /* Floor plan: the picture or the 3D model (residence.js → initStage, toolbar "Picture" / "3D model") */
-.unit__stage.mode-picture .unit__backdrop { background: var(--plan-bg, var(--c-night)); }
+/* the picture's own background colour, kept for the 3D model so switching between them is seamless */
+.unit__stage.has-picture .unit__backdrop { background: var(--plan-bg, var(--c-night)); }
 .unit__stage:not(.mode-picture) .unit__picture,
 .unit__stage:not(.mode-model) .unit__viewer { visibility: hidden; }
 .unit__stage:not(.mode-model) .tools__model-only { display: none; }

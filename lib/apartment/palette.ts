@@ -7,17 +7,17 @@ import { MaterialSpec, PALETTE } from "../building/palette";
  */
 export const APARTMENT_PALETTE: Record<string, MaterialSpec> = {
   /* shell */
-  wall: { color: "#f4f2ee", roughness: 0.95, texture: "stucco", bumpScale: 0.25 }, // plaster inside, render outside
-  wallCap: { color: "#3b3f46", roughness: 0.85 }, // cut top of the walls: the dark poche of a floor plan
-  slab: { color: "#dcd8d1", roughness: 0.92, texture: "stucco", bumpScale: 0.3 },
+  wall: { color: "#f1e7d8", roughness: 0.95, texture: "stucco", bumpScale: 0.25 }, // warm cream plaster inside, render outside (as the floor-plan pictures)
+  wallCap: { color: "#323232", roughness: 0.85 }, // cut top of the walls: the warm charcoal poche of the floor-plan pictures
+  slab: { color: "#d8cdbd", roughness: 0.92, texture: "stucco", bumpScale: 0.3 },
 
   /* floors */
-  oak: { color: "#ffffff", roughness: 0.6, texture: "oak", bumpScale: 0.35 },
+  oak: { color: "#ffe7c9", roughness: 0.55, texture: "oak", bumpScale: 0.35 }, // tinted to the honey oak of the pictures
   tiles: { color: "#ffffff", roughness: 0.38, texture: "tiles", bumpScale: 0.25 },
   paving: PALETTE.paving,
 
   /* doors */
-  lining: { color: "#f7f6f3", roughness: 0.5 }, // painted door linings
+  lining: { color: "#f2eadf", roughness: 0.5 }, // painted door linings
   doorLeaf: { color: "#c19468", roughness: 0.55 }, // light oak veneer
   entranceDoor: { color: "#5e3f2c", roughness: 0.5 },
   threshold: { color: "#55585c", roughness: 0.6 }, // slate thresholds at the outside doors
@@ -53,6 +53,9 @@ export const APARTMENT_PALETTE: Record<string, MaterialSpec> = {
   paintClay: { color: "#d8a58c", roughness: 0.95, texture: "stucco", bumpScale: 0.25 }, // terracotta pink
   paintSand: { color: "#e4cfa4", roughness: 0.95, texture: "stucco", bumpScale: 0.25 }, // warm ochre sand
 
+  /* whitewashed split stone: kitchen wall (Type C) and shower walls, as in the floor-plan pictures */
+  stoneWall: { color: "#eee3d2", roughness: 0.92, texture: "plinth", reliefOnly: true, tile: 1.2, bumpScale: 1.6 },
+
   /* wall and floor tiles */
   zelligeWhite: { color: "#f6f3ec", roughness: 0.2, texture: "zellige", tile: 0.8, bumpScale: 0.35 },
   zelligeBlue: { color: "#5a8ab0", roughness: 0.2, texture: "zellige", tile: 0.8, bumpScale: 0.35 },
@@ -62,6 +65,9 @@ export const APARTMENT_PALETTE: Record<string, MaterialSpec> = {
 
   /* textiles */
   linen: { color: "#e2d9c8", roughness: 0.96 }, // natural linen upholstery
+  cream: { color: "#efe7da", roughness: 0.96 }, // the cream sofas and headboards of the pictures
+  jute: { color: "#c8ab80", roughness: 1 }, // jute and sisal rugs
+  navy: { color: "#263a5c", roughness: 0.92 }, // rug borders, cushions and throws
   linenWhite: { color: "#f3f0e9", roughness: 0.95 }, // bedding
   oatmeal: { color: "#cdbda2", roughness: 0.97 }, // headboards, throws, jute
   seaBlue: { color: "#31658a", roughness: 0.92 },
@@ -71,7 +77,8 @@ export const APARTMENT_PALETTE: Record<string, MaterialSpec> = {
   olive: { color: "#7a8150", roughness: 0.92 },
   sage: { color: "#a7ae92", roughness: 0.94 },
   ochre: { color: "#cc9640", roughness: 0.92 },
-  bougainvillea: { color: "#a93370", roughness: 0.9 },
+  bougainvillea: { color: "#b52f7a", roughness: 0.9 },
+  blossomWhite: { color: "#f6f2ea", roughness: 0.9 }, // hydrangeas and white geraniums
 
   /* timber, cane, stone and ceramics */
   oakFurniture: { color: "#b98c5c", roughness: 0.58 },

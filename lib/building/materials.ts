@@ -84,7 +84,8 @@ export function createMaterials(aniso: number, palette: Record<string, MaterialS
     }
     const tex = s.texture ? textures(s.texture, s.tile) : null;
     if (tex) {
-      m.map = tex.map;
+      // reliefOnly: the texture's relief (bump) on the plain colour, e.g. whitewashed stone from the grey plinth
+      if (!s.reliefOnly) m.map = tex.map;
       if (tex.bump) {
         m.bumpMap = tex.bump;
         m.bumpScale = s.bumpScale ?? 1;

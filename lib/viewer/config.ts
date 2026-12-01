@@ -176,16 +176,23 @@ export const APARTMENT_VIEWER: ViewerConfig = {
     panSlack: 1.2,
     minTargetY: 0,
   },
+  /** A touch brighter than the building, as the sunlit interiors of the floor-plan pictures. */
+  render: { ...VIEWER.render, exposure: 1.1 },
   lighting: {
     ...VIEWER.lighting,
     /** From the front-right, behind the default camera: lit wall faces toward the viewer, shadows fall away from it. */
     sunAzimuth: 38,
     sunElevation: 56,
-    sunIntensity: 2.1,
+    /** Late-afternoon warmth, as the floor-plan pictures in "Apartment floor plan/": a golden sun, a warm
+        sky fill instead of the building's blue one, and less of the (blue) sky environment. */
+    sunColor: "#ffd6a0",
+    sunIntensity: 2.25,
     shadowRadius: 3,
-    fillIntensity: 1.45,
-    environmentIntensity: 0.8,
-    bounceIntensity: 0.35,
+    skyColor: "#f6e6cf",
+    groundColor: "#9a8268",
+    fillIntensity: 1.55,
+    environmentIntensity: 0.5,
+    bounceIntensity: 0.4,
   },
   ground: {
     ...VIEWER.ground,

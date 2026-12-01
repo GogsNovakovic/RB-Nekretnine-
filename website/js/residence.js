@@ -272,6 +272,7 @@
       var im = plan.image;
       var api = { ready: false, status: "" };
       if (im.background) stage.style.setProperty("--plan-bg", im.background);
+      stage.classList.add("has-picture");
 
       var img = doc.createElement("img");
       img.className = "unit__plan";

@@ -21,6 +21,8 @@ export interface MaterialSpec {
   /** Tile size in metres (default: the texture's natural size). */
   tile?: number;
   bumpScale?: number;
+  /** Use only the texture's relief (bump map), not its colours: the material keeps its plain `color`. */
+  reliefOnly?: boolean;
   /** Glass: physically based, sorted and blended. */
   glass?: { opacity: number; envMapIntensity: number };
   emissive?: string;

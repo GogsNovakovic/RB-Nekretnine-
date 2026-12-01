@@ -47,8 +47,8 @@ const FURNITURE: Item[] = [
   { kind: "chair", stool: true, seat: "rattan", frame: "walnut", ...place(3.72, 10.1, 0.38, 0.38, -90) },
 
   /* dining: six seats under the front windows */
-  { kind: "rug", key: "linen", border: "terracotta", ...fit(0.25, 2.95, 10.5, 12.4, "+z") },
-  { kind: "table", top: "oakFurniture", legs: "oakFurniture", decor: "lemons", ...fit(0.75, 2.45, 10.95, 11.85, "+z") },
+  { kind: "rug", key: "jute", border: "terracotta", ...fit(0.25, 2.95, 10.5, 12.4, "+z") },
+  { kind: "table", top: "oakFurniture", legs: "oakFurniture", decor: "flowers", ...fit(0.75, 2.45, 10.95, 11.85, "+z") },
   { kind: "chair", seat: "rattan", frame: "walnut", ...place(1.2, 10.7, 0.46, 0.48, 0) },
   { kind: "chair", seat: "rattan", frame: "walnut", ...place(2.0, 10.7, 0.46, 0.48, 0) },
   { kind: "chair", seat: "rattan", frame: "walnut", ...place(1.2, 12.1, 0.46, 0.48, 180) },
@@ -60,11 +60,9 @@ const FURNITURE: Item[] = [
   /* living: media unit on the bedroom wall, sofa under the front windows, armchair by the side window */
   { kind: "sideboard", wood: "oakFurniture", front: "rattan", ...fit(5.25, 7.25, 8.066, 8.5, "+z") },
   { kind: "tv", ...fit(5.65, 6.85, 8.066, 8.1, "+z", 1.05) },
-  { kind: "rug", key: "oatmeal", border: "olive", ...fit(5.35, 7.75, 9.55, 11.6, "+z") },
-  { kind: "sofa", fabric: "linen", cushions: ["seaBlue", "terracotta", "ochre"], ...fit(5.55, 7.85, 11.25, 12.2, "-z") },
-  { kind: "table", h: 0.4, top: "travertine", legs: "walnut", decor: "books", ...fit(6.1, 7.3, 10.15, 10.75, "+z") },
-  { kind: "armchair", frame: "rattan", cushion: "terracotta", ...place(7.4, 9.5, 0.75, 0.78, -40) },
-  { kind: "floorLamp", shade: "linen", ...place(7.75, 10.95, 0.42, 0.42) },
+  { kind: "rug", key: "jute", ...fit(5.35, 7.75, 9.55, 11.6, "+z") },
+  { kind: "sofa", fabric: "cream", cushions: ["terracotta", "navy", "terracotta"], chaise: -1, chaiseW: 0.9, seatD: 0.95, ...fit(5.55, 7.85, 10.55, 12.2, "-z") },
+  { kind: "table", h: 0.4, top: "travertine", legs: "travertine", decor: "books", ...fit(5.75, 6.75, 9.95, 10.55, "+z") },
   { kind: "table", round: true, h: 0.55, top: "travertine", legs: "walnut", ...fit(5.1, 5.5, 11.55, 11.95, "-z") },
   { kind: "lamp", shade: "linen", ...place(5.3, 11.75, 0.3, 0.3, 0, 0.55) },
   { kind: "plant", type: "olive", pot: "potTerracotta", h: 1.75, ...place(7.68, 8.4, 0.5, 0.5) },
@@ -74,8 +72,8 @@ const FURNITURE: Item[] = [
   { kind: "rug", key: "seaBlue", border: "oatmeal", ...fit(3.5, 4.25, 3.6, 8.6, "+z") },
 
   /* master bedroom: bed on the sand wall, chest of drawers under the side wall */
-  { kind: "rug", key: "oatmeal", border: "seaBlue", ...fit(0.75, 2.95, 0.3, 2.3, "-x") },
-  { kind: "bed", frame: "oatmeal", headboard: "oatmeal", duvet: "linenWhite", throw: "terracotta", cushions: "seaBlue", ...fit(1.137, 3.187, 0.5, 2.1, "-x") },
+  { kind: "rug", key: "jute", border: "navy", ...fit(0.75, 2.95, 0.3, 2.3, "-x") },
+  { kind: "bed", frame: "cream", headboard: "cream", duvet: "linenWhite", throw: "terracotta", cushions: "navy", ...fit(1.137, 3.187, 0.5, 2.1, "-x") },
   { kind: "nightstand", wood: "walnut", lamp: "linen", books: ["seaBlue", "oatmeal"], ...fit(2.75, 3.187, 0.03, 0.47, "-x") },
   { kind: "nightstand", wood: "walnut", lamp: "linen", ...fit(2.75, 3.187, 2.13, 2.57, "-x") },
   { kind: "sideboard", wood: "walnut", front: "rattan", lamp: "linen", ...fit(0, 0.5, 0.5, 1.9, "+x") },
@@ -98,25 +96,25 @@ const FURNITURE: Item[] = [
   { kind: "shelves", wood: "oakFurniture", levels: [1.5], ...fit(0, 1.55, 5.337, 5.637, "+z") },
 
   /* bedroom 2: bed on the blue wall, desk by the door, closet rail */
-  { kind: "rug", key: "azure", border: "oatmeal", ...fit(5.6, 7.55, 0.4, 2.7, "-x") },
-  { kind: "bed", frame: "linen", headboard: "linen", duvet: "linenWhite", throw: "azure", cushions: "ochre", ...fit(5.972, 7.972, 0.75, 2.35, "-x") },
+  { kind: "rug", key: "jute", border: "navy", ...fit(5.6, 7.55, 0.4, 2.7, "-x") },
+  { kind: "bed", frame: "linen", headboard: "linen", duvet: "linenWhite", throw: "seaBlue", cushions: "navy", ...fit(5.972, 7.972, 0.75, 2.35, "-x") },
   { kind: "nightstand", wood: "oakFurniture", lamp: "linen", ...fit(7.53, 7.972, 0.28, 0.72, "-x") },
   { kind: "nightstand", wood: "oakFurniture", lamp: "linen", books: ["ochre", "oatmeal"], ...fit(7.53, 7.972, 2.38, 2.82, "-x") },
   { kind: "art", frame: "oakFurniture", h: 0.5, bands: ["linen", "ochre"], sun: "terracotta", ...fit(7.938, 7.972, 1.1, 2.0, "-x", 1.35) },
   { kind: "desk", wood: "oakFurniture", lamp: "linen", ...fit(4.564, 5.1, 0.9, 2.0, "+x") },
   { kind: "chair", seat: "rattan", frame: "walnut", ...place(5.32, 1.45, 0.44, 0.46, -90) },
-  { kind: "plant", type: "leafy", pot: "potTerracotta", h: 1.35, ...place(4.86, 0.32, 0.38, 0.38) },
+  { kind: "plant", type: "olive", pot: "potTerracotta", h: 1.4, ...place(4.86, 0.32, 0.4, 0.4) },
   { kind: "rail", clothes: ["oatmeal", "seaBlue", "linenWhite", "azure", "linen"], ...fit(3.3, 4.45, 1.5, 2.06, "-z") },
 
   /* bathroom: basin, linen cupboard, WC and bath as drawn */
   { kind: "vanity", front: "walnut", top: "marble", mirror: "rect", ...fit(4.62, 5.45, 4.32, 4.818, "-z") },
   { kind: "wardrobe", front: "cabCream", doors: 2, ...fit(5.602, 6.32, 4.221, 4.818, "-z") },
   { kind: "toilet", ...fit(6.6, 7.0, 4.19, 4.818, "-z") },
-  { kind: "bathtub", ...fit(7.24, 7.978, 3.304, 4.818, "-x") },
+  { kind: "shower", glass: ["front"], from: -1, ...fit(7.08, 7.978, 3.304, 4.4, "-x") },
   { kind: "towelRail", towel: "seaBlue", ...fit(5.6, 6.05, 3.304, 3.384, "+z") },
 
   /* bedroom 3: bed on the sage wall, desk under the window, clothes behind the sliding doors */
-  { kind: "rug", key: "sage", border: "linenWhite", ...fit(5.65, 7.75, 5.35, 7.3, "-z") },
+  { kind: "rug", key: "jute", border: "olive", ...fit(5.65, 7.75, 5.35, 7.3, "-z") },
   { kind: "bed", frame: "rattan", headboard: "rattan", duvet: "linenWhite", throw: "olive", cushions: "clay", ...fit(6.0, 7.4, 5.95, 7.95, "-z") },
   { kind: "nightstand", wood: "oakFurniture", lamp: "linen", ...fit(7.45, 7.9, 7.5, 7.95, "-z") },
   { kind: "nightstand", wood: "oakFurniture", lamp: "linen", ...fit(5.5, 5.95, 7.5, 7.95, "-z") },
@@ -128,9 +126,10 @@ const FURNITURE: Item[] = [
   { kind: "rail", clothes: ["olive", "oatmeal", "seaBlue", "terracotta"], ...fit(3.3, 4.31, 12.08, 12.67, "-z") },
 
   /* covered porch: lounge chairs facing the garden, bougainvillea, topiary by the door, lavender */
-  { kind: "armchair", lounge: true, frame: "rattan", cushion: "linenWhite", ...place(6.35, 13.45, 0.7, 0.72, 0, PAD) },
+  { kind: "armchair", lounge: true, frame: "rattan", cushion: "cream", ...place(6.35, 13.45, 0.7, 0.72, 0, PAD) },
   { kind: "table", round: true, h: 0.5, top: "travertine", legs: "blackMetal", decor: "lemons", ...fit(6.82, 7.18, 13.27, 13.63, "+z", PAD) },
-  { kind: "armchair", lounge: true, frame: "rattan", cushion: "linenWhite", ...place(7.65, 13.45, 0.7, 0.72, 0, PAD) },
+  { kind: "armchair", lounge: true, frame: "rattan", cushion: "cream", ...place(7.65, 13.45, 0.7, 0.72, 0, PAD) },
+  { kind: "plant", type: "flowers", pot: "stonePlanter", h: 0.45, potH: 0.28, ...fit(4.6, 5.85, 13.82, 14.02, "-z", PAD) },
   { kind: "plant", type: "bougainvillea", pot: "potTerracotta", h: 1.6, ...place(3.85, 13.75, 0.5, 0.5, 0, PAD) },
   { kind: "plant", type: "topiary", pot: "stonePlanter", square: true, h: 1.2, potH: 0.45, ...place(4.22, 13.17, 0.44, 0.44, 0, PAD) },
   { kind: "plant", type: "olive", pot: "potTerracotta", h: 1.2, ...place(-0.66, 6.32, 0.4, 0.4, 0, PAD) },
@@ -257,10 +256,8 @@ export const THREE_BED: Layout = {
   fronts: [{ x0: 5.18, x1: 5.24, z0: 6.309, z1: 7.856 }], // bedroom 3 wardrobe, sliding doors closed
 
   finishes: [
-    paint("Master+EnSuite+Storage+Kitchen|Hall", -1, IN.rear, 3.503, "paintSand"), // master, behind the bed
-    paint("Right", -1, IN.rear, 3.193, "paintBlue"), // bedroom 2, behind the bed
-    paint("Bedroom3|Living", -1, 5.26, IN.right, "paintSage"), // bedroom 3, behind the bed
-    splash("Left", 1, 8.15, 10.0, "zelligeWhite"),
+    // bedrooms stay plain cream, as the picture; whitewashed stone, full height, behind the kitchen
+    paint("Left", 1, 7.514, 10.0, "stoneWall"),
     splash("Master+EnSuite+Storage+Kitchen|Hall", -1, 7.514, 9.271, "zelligeWhite"),
     // en-suite: terracotta zellige round the bath, white wainscot elsewhere
     tiles("EnSuite|Storage", -1, 1.669, 3.193, "zelligeClay", 2.1),
@@ -269,11 +266,11 @@ export const THREE_BED: Layout = {
     tiles("Wardrobe+Laundry|EnSuite+Storage", 1, 3.613, 5.5, "zelligeWhite"),
     tiles("Master+EnSuite+Storage+Kitchen|Hall", -1, 3.613, 5.5, "zelligeWhite"),
     tiles("Master|Wardrobe+EnSuite", 1, 1.669, 3.193, "zelligeWhite"),
-    // bathroom: blue zellige round the bath, white wainscot elsewhere
-    tiles("Right", -1, 3.304, 4.818, "zelligeBlue", 2.1),
-    tiles("Bedroom2|Bath2", 1, 7.24, IN.right, "zelligeBlue", 2.1),
-    tiles("Bath2|Bedroom3", -1, 7.24, IN.right, "zelligeBlue", 2.1),
-    tiles("Bedroom2|Bath2", 1, 4.564, 7.24, "zelligeWhite"),
+    // bathroom: whitewashed stone round the walk-in shower, white wainscot elsewhere
+    tiles("Right", -1, 3.304, 4.818, "stoneWall", 2.1),
+    tiles("Bedroom2|Bath2", 1, 7.08, IN.right, "stoneWall", 2.1),
+    tiles("Bath2|Bedroom3", -1, 7.24, IN.right, "stoneWall", 2.1),
+    tiles("Bedroom2|Bath2", 1, 4.564, 7.08, "zelligeWhite"),
     tiles("Bath2|Bedroom3", -1, 4.564, 7.24, "zelligeWhite"),
     tiles("Hall|Bedrooms", 1, 3.304, 4.818, "zelligeWhite"),
   ],

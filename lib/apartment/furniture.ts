@@ -57,7 +57,7 @@ export type Spec =
   | { kind: "sofa"; fabric: K; cushions?: K[]; chaise?: -1 | 1; chaiseW?: number; seatD?: number }
   | { kind: "armchair"; frame: K; cushion: K; lounge?: boolean }
   /** Dining, coffee (h < 0.5), side and bistro tables. */
-  | { kind: "table"; top: K; legs: K; round?: boolean; h?: number; decor?: "lemons" | "vase" | "books" }
+  | { kind: "table"; top: K; legs: K; round?: boolean; h?: number; decor?: "lemons" | "vase" | "books" | "flowers"; bloom?: K }
   | { kind: "chair"; seat: K; frame: K; back?: K; stool?: boolean }
   | { kind: "rug"; key: K; border?: K }
   | { kind: "floorLamp"; shade: K }
@@ -81,7 +81,8 @@ export type Spec =
   | { kind: "desk"; wood: K; lamp?: K }
   /** Framed picture on a wall: horizontal colour bands top to bottom, optionally a sun disc. */
   | { kind: "art"; frame: K; h: number; bands: K[]; sun?: K }
-  | { kind: "plant"; type: "olive" | "lemon" | "topiary" | "leafy" | "lavender" | "bougainvillea"; pot: K; h: number; potH?: number; square?: boolean }
+  /** "flowers": a trough of flowering plants (bougainvillea pink and white), as the balcony boxes in the pictures. */
+  | { kind: "plant"; type: "olive" | "lemon" | "topiary" | "leafy" | "lavender" | "bougainvillea" | "flowers"; pot: K; h: number; potH?: number; square?: boolean }
   | { kind: "logs" }
   | { kind: "bowl" };
 
@@ -483,6 +484,18 @@ function table(p: Piece, o: Extract<Spec, { kind: "table" }>): void {
       const a = i * 0.9;
       p.blob("oliveLeaf", Math.cos(a) * 0.08, h + 0.34 + p.rand() * 0.12, Math.sin(a) * 0.08, 0.07, 0.05, 0.07, 0);
     }
+  } else if (o.decor === "flowers") {
+    // a glass-clear vase reads as ceramic at this scale; a loose head of blooms over a few leaves
+    p.lathe("ceramic", 0, 0, [[0, 0], [0.06, 0], [0.075, 0.1], [0.05, 0.18], [0.055, 0.2], [0, 0.2]], 20, h);
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.3;
+      p.blob("leaf", Math.cos(a) * 0.09, h + 0.24, Math.sin(a) * 0.09, 0.06, 0.04, 0.06, 0);
+    }
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7 + p.rand();
+      const rr = 0.04 + p.rand() * 0.08;
+      p.blob(o.bloom ?? "bougainvillea", Math.cos(a) * rr, h + 0.28 + p.rand() * 0.1, Math.sin(a) * rr, 0.055, 0.045, 0.055, 0);
+    }
   } else if (o.decor === "books") {
     books(p, -hw * 0.35, h, 0, ["seaBlue", "oatmeal", "terracotta"]);
     bowl(p, "ceramic", hw * 0.35, h, 0, 0.11, 0.05);
@@ -813,6 +826,21 @@ function plant(p: Piece, o: Extract<Spec, { kind: "plant" }>): void {
   const { hw, hd } = p;
   const R = Math.min(hw, hd);
   const potH = o.potH ?? Math.min(0.5, o.h * 0.3);
+  if (o.type === "flowers") {
+    // a long box of foliage studded with pink and white flowers
+    p.soft(o.pot, -hw, hw, 0, potH, -hd, hd, 0.02, 1);
+    p.box("soil", -hw + 0.03, hw - 0.03, potH - 0.03, potH - 0.005, -hd + 0.03, hd - 0.03);
+    for (let u = -hw + 0.12; u < hw - 0.08; u += 0.17) {
+      const r = Math.min(0.13, hd + 0.02);
+      p.blob("leaf", u, potH + r * 0.55, 0, r, r * 0.75, r, 1);
+      for (let k = 0; k < 5; k++) {
+        const a = p.rand() * Math.PI * 2;
+        const key = k === 4 ? "blossomWhite" : "bougainvillea";
+        p.blob(key, u + Math.cos(a) * r * 0.75, potH + r * (0.75 + p.rand() * 0.5), Math.sin(a) * r * 0.75, 0.045, 0.035, 0.045, 0);
+      }
+    }
+    return;
+  }
   if (o.type === "lavender") {
     p.soft(o.pot, -hw, hw, 0, potH, -hd, hd, 0.02, 1);
     p.box("soil", -hw + 0.03, hw - 0.03, potH - 0.03, potH - 0.005, -hd + 0.03, hd - 0.03);
