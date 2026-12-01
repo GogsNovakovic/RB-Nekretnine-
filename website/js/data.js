@@ -82,7 +82,8 @@ window.SITE_DATA = {
        wheel or a swipe instead of playing on its own. forward: "up" means scrolling up (wheel away from
        you) walks forward and scrolling down goes back; "down" swaps them. scrollLength: pixels of
        scrolling for the whole tour, so a larger number moves more slowly. The videos are the files in
-       "Apartment renders/Videos/" with a keyframe every 0.2 s for smooth scrubbing (npm run render:web-videos). */
+       "Apartment renders/Videos/" with a keyframe every 0.2 s for smooth scrubbing (npm run render:web-videos).
+       The button shows only for a type that has its own `tour` below. */
     tour: { label: "3D Apartment Tour", forward: "up", scrollLength: 3000 },
     note: "Indicative floor plan. The furniture and colours show one suggested way to furnish it, and room sizes and finishes can vary between residences of the same type; our sales team will send you the final plan of the residence you are interested in.",
     types: {

@@ -59,3 +59,11 @@ The residences, bedrooms and bathrooms come from `website/js/data.js`. Timing, c
 text are at the top of `scripts/renders/videos.swift`.
 
 Until new room views are added, the website still shows the earlier tour videos.
+
+## Video prompts
+
+`Video prompts/` holds one prompt per type for an AI video generator: a 20-second continuous
+camera tour that starts with a drone approach onto the balcony or terrace and ends at the bedroom
+window. Each file lists the seven images to attach (the six room views and the bird's-eye plan from
+`Apartment floor plan/`), a full prompt and a short one for tools that limit prompt length. The plan
+sets the layout and the room views set the look. Where they disagree, the prompt says which wins.

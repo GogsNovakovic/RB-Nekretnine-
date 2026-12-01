@@ -1,6 +1,7 @@
 // Room-tour videos: one 20-second MP4 per apartment type, made from the room pictures (JPG or PNG) in
-// "Apartment renders/Room views/". A slow camera move over each photo, cross-fades between rooms,
-// room captions in the website's fonts, and an end card naming the residences of that type.
+// "Apartment renders/Room views/" or its "Type A/" … folders. A slow camera move over each photo,
+// cross-fades between rooms, room captions in the website's fonts, and an end card naming the
+// residences of that type.
 //
 //   npm run render:videos                    all types → "Apartment renders/Videos/Type A - room tour.mp4", …
 //   swift scripts/renders/videos.swift B     one type
@@ -50,23 +51,28 @@ func count(_ n: Int, _ noun: String) -> String { (n < WORDS.count ? WORDS[n] : S
 struct Room { let url: URL; let caption: String; let weight: Double }
 
 func rooms(of type: String) -> [Room] {
-  let files = (try? FileManager.default.contentsOfDirectory(atPath: roomsDir.path)) ?? []
+  // in the type's own folder ("Room views/Type B/Type B - 1 - Entrance hall.png") or loose in "Room views/"
+  let dirs = [roomsDir.appendingPathComponent("Type \(type)"), roomsDir]
+  let files = dirs.flatMap { dir in ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).map { (dir, $0) } }
   let prefix = "Type \(type) - "
   let pictures: Set<String> = ["jpg", "jpeg", "png"]
-  return files.filter { $0.hasPrefix(prefix) && pictures.contains(($0 as NSString).pathExtension.lowercased()) }
-    .compactMap { f -> (Int, String)? in
+  return files.filter { $0.1.hasPrefix(prefix) && pictures.contains(($0.1 as NSString).pathExtension.lowercased()) }
+    .compactMap { dir, f -> (Int, URL, String)? in
       let rest = f.dropFirst(prefix.count).split(separator: " ", maxSplits: 1)
       guard let n = Int(rest.first ?? "") else { return nil } // skips previews such as "Type C - zz C1a"
-      return (n, f)
+      return (n, dir.appendingPathComponent(f), f)
     }
     .sorted { $0.0 < $1.0 }
-    .map { (_, f) in
+    .map { (_, url, f) in
       // "Type C - 1 - Kitchen, dining and living room, from the front door.jpg" → "Kitchen, dining and living room"
       var name = String((f as NSString).deletingPathExtension.components(separatedBy: " - ").dropFirst(2).joined(separator: " - "))
       if let r = name.range(of: ", from ") { name = String(name[..<r.lowerBound]) }
       let n = name.lowercased()
-      let weight = n.contains("living") ? 1.6 : n.contains("bedroom") ? 1.15 : (n.contains("bath") || n.contains("en-suite")) ? 1.0 : 0.8
-      return Room(url: roomsDir.appendingPathComponent(f), caption: name, weight: weight)
+      let weight = n.contains("living") ? 1.6
+        : n.contains("bedroom") ? 1.15
+        : ["bath", "en-suite", "kitchen", "balcony", "terrace"].contains(where: n.contains) ? 1.0
+        : 0.8 // halls, wardrobes, laundries
+      return Room(url: url, caption: name, weight: weight)
     }
 }
 
