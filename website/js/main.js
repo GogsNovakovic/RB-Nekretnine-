@@ -383,8 +383,10 @@
     });
 
     /* card: built once, then updated in place so focus inside it is never lost */
-    var fact = function (k, ic, label) {
-      return "<div>" + icon(ic) + "<dt>" + label + '</dt><dd data-k="' + k + '"></dd></div>';
+    // `short`: the label in the phone card's one-row facts (styles.css)
+    var fact = function (k, ic, label, short) {
+      var dt = short ? '<span class="facts__long">' + label + '</span><span class="facts__short">' + short + "</span>" : label;
+      return "<div>" + icon(ic) + "<dt>" + dt + '</dt><dd data-k="' + k + '"></dd></div>';
     };
     card.innerHTML =
       '<div class="res-card__top"><span class="status" data-k="status"></span><span class="res-card__floor" data-k="floor"></span></div>' +
@@ -392,12 +394,15 @@
       '<p class="res-card__type" data-k="type"></p>' +
       '<dl class="facts">' +
       fact("interior", "area", "Interior") + fact("terrace", "terrace", '<span data-k="terraceLabel">Terrace</span>') +
-      fact("bedrooms", "bed", "Bedrooms") + fact("bathrooms", "bath", "Bathrooms") +
+      fact("bedrooms", "bed", "Bedrooms", "Beds") + fact("bathrooms", "bath", "Bathrooms", "Baths") +
       fact("orientation", "compass", "Orientation") + fact("view", "view", "View") +
       "</dl>" +
       '<p class="res-card__price" data-k="price"></p>' +
-      '<a class="btn btn--gold btn--block" data-k="link" href="#">View residence' + icon("arrow") + "</a>" +
-      '<p class="res-card__ask" data-k="askWrap"><a class="text-link" href="#contact" data-k="ask">Ask about this residence</a></p>';
+      '<div class="res-card__actions">' +
+      '<a class="btn btn--gold btn--block res-card__view" data-k="link" href="#">View residence' + icon("arrow") + "</a>" +
+      // the short label is for the compact card (styles.css)
+      '<a class="text-link res-card__ask" href="#contact" data-k="ask"><span class="res-card__ask-long">Ask about this residence</span><span class="res-card__ask-short">Enquire</span></a>' +
+      "</div>";
     card.hidden = false;
     var K = {};
     $$("[data-k]", card).forEach(function (el) { K[el.getAttribute("data-k")] = el; });
@@ -409,7 +414,8 @@
       K.name.textContent = "Residence " + r.id;
       K.type.textContent = r.type;
       K.interior.textContent = r.interior + " m²";
-      K.terraceLabel.textContent = r.floor === 0 ? "Terrace & garden" : "Terrace";
+      // "Outdoor" (terrace and garden) as on the availability cards: short enough for the phone card's narrow columns
+      K.terraceLabel.textContent = r.floor === 0 ? "Outdoor" : "Terrace";
       K.terrace.textContent = r.terrace + " m²";
       K.bedrooms.textContent = String(r.bedrooms);
       K.bathrooms.textContent = String(r.bathrooms);
@@ -418,7 +424,7 @@
       K.price.innerHTML = priceHTML(r);
       K.link.href = hrefOf(r);
       K.link.setAttribute("aria-label", "View residence " + r.id);
-      K.askWrap.hidden = r.status === "sold";
+      K.ask.hidden = r.status === "sold";
       K.ask.setAttribute("data-ask", r.id);
     };
 
