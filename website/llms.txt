@@ -1,0 +1,33 @@
+# RB Residences
+
+> RB Residences is a boutique building of nine residences on a hillside above the Mediterranean, developed by RB Nekretnine. Every residence has its own balcony, terrace or garden and a view of the sea. The website lets visitors explore the building in 3D, compare residences, view floor plans and room-by-room tours, and register their interest.
+
+This is a demonstration website. Prices, availability and contact details are placeholders and must not be quoted as real offers.
+
+The building has three levels: the garden level (G), the first floor (1) and the top floor (2). Each level has three residences built on three floor plans: Type A (one bedroom), Type B (two bedrooms) and Type C (three bedrooms). Prices are in euro, excluding VAT.
+
+## Main pages
+
+- [Homepage](/): the building in 3D, the residence picker, residences available now and the enquiry form
+- [The building](/#building): scroll-driven view of the whole building
+- [Choose your residence](/#residences): pick a residence on the building picture
+- [Availability](/#availability): the residences currently for sale
+- [Register your interest](/#contact): enquiry form for floor plans, prices and viewing times
+
+## Residences
+
+- [Residence 2.01](/residence.html?id=2.01): penthouse with roof terrace, 3 bedrooms, 88 m² interior + 46 m² terrace, south-west, open sea view, available
+- [Residence 2.02](/residence.html?id=2.02): one-bedroom residence, 62 m² + 9 m² terrace, south, sea and hills view, available
+- [Residence 2.03](/residence.html?id=2.03): two-bedroom residence, 68 m² + 10 m² terrace, south-east, open sea view, available
+- [Residence 1.01](/residence.html?id=1.01): three-bedroom residence, 86 m² + 14 m² terrace, south-west, sea and garden view, available
+- [Residence 1.02](/residence.html?id=1.02): one-bedroom residence, 62 m² + 9 m² terrace, south, sea and hills view, reserved
+- [Residence 1.03](/residence.html?id=1.03): two-bedroom residence, 68 m² + 10 m² terrace, south-east, open sea view, available
+- [Residence G.01](/residence.html?id=G.01): three-bedroom garden residence, 86 m² + 52 m² garden, south-west, reserved
+- [Residence G.02](/residence.html?id=G.02): one-bedroom garden residence, 62 m² + 34 m² garden, south, sold
+- [Residence G.03](/residence.html?id=G.03): two-bedroom garden residence, 68 m² + 38 m² garden, south-east, available
+
+## Each residence page
+
+- Floor plan picture with a rotatable 3D model of the apartment
+- 3D apartment tour (Type A, B or C)
+- Room-by-room pictures, the residence's position in the building, and a form to arrange a viewing
